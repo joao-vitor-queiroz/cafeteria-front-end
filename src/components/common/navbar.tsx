@@ -1,6 +1,6 @@
 'use client';
 
-import React, { ReactNode } from 'react';
+import React, { ReactNode, useState } from 'react';
 import Link from 'next/link';
 
 export interface NavbarProps {
@@ -24,6 +24,9 @@ export function Navbar({
     { label: 'Sobre', href: '#sobre' },
   ],
 }: NavbarProps) {
+  // Controla o menu hambúrguer (telas menores que lg)
+  const [menuOpen, setMenuOpen] = useState(false);
+
   return (
     <header className="sticky top-0 z-50 w-full bg-[#1E2782] text-[#FBF5EA] shadow-md border-b border-[#1E2782]/40">
       <div className="mx-auto flex h-18 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -38,7 +41,7 @@ export function Navbar({
         </Link>
 
         {/* Navigation Links */}
-        <nav className="hidden md:flex items-center gap-6">
+        <nav className="hidden lg:flex items-center gap-6">
           {navLinks.map((link) => (
             <Link
               key={link.href}
@@ -50,9 +53,40 @@ export function Navbar({
           ))}
         </nav>
 
-        {/* Custom Actions (ex: Botões, Carrinho, Login) */}
-        {actions && <div className="flex items-center gap-3">{actions}</div>}
+        <div className="flex items-center gap-3">
+          {/* Custom Actions (ex: Botões, Carrinho, Login) */}
+          {actions}
+
+          {/* Botão do menu para telas pequenas */}
+          <button
+            type="button"
+            onClick={() => setMenuOpen((open) => !open)}
+            aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'}
+            aria-expanded={menuOpen}
+            className="lg:hidden rounded-md p-2 text-[#FBF5EA] hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-[#D7B079]"
+          >
+            <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              {menuOpen ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+            </svg>
+          </button>
+        </div>
       </div>
+
+      {/* Menu em lista para telas pequenas */}
+      {menuOpen && (
+        <nav className="lg:hidden border-t border-white/10 px-4 py-3 sm:px-6">
+          {navLinks.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              onClick={() => setMenuOpen(false)}
+              className="block rounded px-2 py-2.5 text-sm font-medium text-[#FBF5EA]/90 hover:bg-white/10 hover:text-[#D7B079]"
+            >
+              {link.label}
+            </Link>
+          ))}
+        </nav>
+      )}
     </header>
   );
 }
