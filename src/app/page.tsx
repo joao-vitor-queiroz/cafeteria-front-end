@@ -21,15 +21,6 @@ export default function HomePage() {
         navLinks={NAV_LINKS}
         actions={
           <div className="flex items-center gap-3">
-            <Link href="/login">
-              <Button
-                variant="secondary"
-                size="sm"
-                className="bg-transparent text-white border-white hover:bg-white/10"
-              >
-                Entrar
-              </Button>
-            </Link>
             <Link href="/pedidos">
               <Button
                 variant="primary"

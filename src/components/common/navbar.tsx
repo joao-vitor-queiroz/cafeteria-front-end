@@ -2,6 +2,12 @@
 
 import React, { ReactNode, useState } from 'react';
 import Link from 'next/link';
+import { useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { authService } from '@/services/auth.service';
+import { AUTH_SESSION_QUERY_KEY, useLogout } from '@/hooks/use-auth';
+import { useAuthStore } from '@/stores/use-auth-store';
+import { Button } from '@/components/ui/button';
 
 export interface NavbarProps {
   logoText?: string;
@@ -26,6 +32,23 @@ export function Navbar({
 }: NavbarProps) {
   // Controla o menu hambúrguer (telas menores que lg)
   const [menuOpen, setMenuOpen] = useState(false);
+  const session = useQuery({
+    queryKey: AUTH_SESSION_QUERY_KEY,
+    queryFn: authService.getSession,
+  });
+  const user = useAuthStore((state) => state.user);
+  const setUser = useAuthStore((state) => state.setUser);
+  const clearUser = useAuthStore((state) => state.clearUser);
+  const logout = useLogout();
+
+  useEffect(() => {
+    if (!session.data) return;
+    if (session.data.authenticated && session.data.user) {
+      setUser(session.data.user);
+    } else {
+      clearUser();
+    }
+  }, [session.data, setUser, clearUser]);
 
   return (
     <header className="sticky top-0 z-50 w-full bg-[#1E2782] text-[#FBF5EA] shadow-md border-b border-[#1E2782]/40">
@@ -57,6 +80,42 @@ export function Navbar({
           {/* Custom Actions (ex: Botões, Carrinho, Login) */}
           {actions}
 
+          {session.isPending ? (
+            <span className="hidden text-xs text-[#FBF5EA]/80 sm:inline" role="status">
+              Verificando sessão...
+            </span>
+          ) : session.isError ? (
+            <span className="hidden text-xs text-[#FBF5EA] sm:inline" role="status">
+              Sessão indisponível
+            </span>
+          ) : user ? (
+            <div className="flex items-center gap-2">
+              <span className="hidden max-w-32 truncate text-sm text-[#FBF5EA] sm:inline" title={user.name}>
+                Olá, {user.name}
+              </span>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="border-white bg-transparent text-white hover:bg-white/10"
+                isLoading={logout.isPending}
+                onClick={() => logout.mutate()}
+              >
+                Sair
+              </Button>
+            </div>
+          ) : (
+            <Link href="/login">
+              <Button
+                variant="secondary"
+                size="sm"
+                className="border-white bg-transparent text-white hover:bg-white/10"
+              >
+                Entrar
+              </Button>
+            </Link>
+          )}
+
           {/* Botão do menu para telas pequenas */}
           <button
             type="button"
@@ -71,6 +130,12 @@ export function Navbar({
           </button>
         </div>
       </div>
+
+      {logout.error && (
+        <p role="alert" className="bg-[#823B1E] px-4 py-2 text-center text-xs text-white">
+          {logout.error.message}
+        </p>
+      )}
 
       {/* Menu em lista para telas pequenas */}
       {menuOpen && (
