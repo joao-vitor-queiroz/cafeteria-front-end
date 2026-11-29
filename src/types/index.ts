@@ -8,10 +8,16 @@ export interface Product {
   name: string;
   description: string;
   price: number;
-  category: ProductCategory;
+  category: ProductCategory | string;
   imageUrl?: string;
   isAvailable: boolean;
   preparationTimeMinutes?: number;
+  // Campos em Português originados do Back4App
+  idProduto?: string;
+  nome?: string;
+  descricao?: string;
+  preco?: number;
+  categoria?: string;
 }
 
 export type ProductCategory =

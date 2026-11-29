@@ -50,3 +50,28 @@ export interface Pedido {
   valorTotal: number;
   observacoesGerais?: string;
 }
+
+/**
+ * Converte um objeto Product (do Back4App / API) para o formato ProdutoPedido.
+ */
+export function toProdutoPedido(product: {
+  id?: string;
+  idProduto?: string;
+  name?: string;
+  nome?: string;
+  description?: string;
+  descricao?: string;
+  price?: number;
+  preco?: number;
+  category?: string;
+  categoria?: string;
+}): ProdutoPedido {
+  return {
+    idProduto: product.idProduto || product.id || 'SEM-ID',
+    nome: product.nome || product.name || 'Produto sem nome',
+    descricao: product.descricao || product.description || '',
+    preco: typeof product.preco === 'number' ? product.preco : typeof product.price === 'number' ? product.price : 0,
+    categoria: product.categoria || product.category || 'Geral',
+  };
+}
+

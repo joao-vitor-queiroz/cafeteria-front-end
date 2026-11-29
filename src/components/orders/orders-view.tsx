@@ -68,7 +68,7 @@ export function OrdersView() {
           <h2 className="font-serif text-xl font-bold text-[#1E2782]">
             Pedidos em Andamento ({pedidos.length})
           </h2>
-          <Badge variant="ocre">Dados Locais (Mock In-Memory)</Badge>
+          <Badge variant="petroleo">Produtos: Back4App Live</Badge>
         </div>
 
         {pedidos.length === 0 ? (

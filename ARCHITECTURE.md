@@ -269,7 +269,7 @@ Todas as rotas rodam **exclusivamente no servidor** — as credenciais do Back4A
 | `POST` | `/api/auth/signup` | Criar novo usuário |
 | `GET` | `/api/auth/session` | Verificar sessão ativa |
 | `POST` | `/api/auth/password-reset` | Enviar e-mail de recuperação |
-| `GET/POST` | `/api/products` | Listar / criar produtos |
+| `GET/POST` | `/api/products` · `/api/produtos` | Listar / criar produtos (Classe Produto do Back4App) |
 | `GET/POST` | `/api/clientes` | Listar / criar clientes |
 | `GET/POST` | `/api/ingredientes` | Listar / criar ingredientes |
 | `GET/POST` | `/api/cartoes-fidelidade` | Listar / criar cartões fidelidade |

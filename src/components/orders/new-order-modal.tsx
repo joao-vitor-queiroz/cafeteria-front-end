@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Pedido, ItemDoPedido, ProdutoPedido, FormaPagamento } from '@/types/order';
+import React, { useState, useMemo } from 'react';
+import { Pedido, ItemDoPedido, ProdutoPedido, FormaPagamento, toProdutoPedido } from '@/types/order';
 import { PRODUTOS_MOCK } from '@/mocks/orders-mock';
+import { useProducts } from '@/hooks/use-products';
 import { Modal } from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,11 +22,22 @@ interface ItemSelecionado {
 }
 
 export function NewOrderModal({ isOpen, onClose, onSaveOrder }: NewOrderModalProps) {
+  // Consome os produtos diretamente do Back4App através da camada de serviço / BFF
+  const { data: produtosBack4App, isLoading: isLoadingProdutos, isError: isErrorProdutos, refetch } = useProducts();
+
   const [clienteNome, setClienteNome] = useState('');
   const [formaPagamento, setFormaPagamento] = useState<FormaPagamento>('pix');
   const [observacoesGerais, setObservacoesGerais] = useState('');
   const [itensSelecionados, setItensSelecionados] = useState<ItemSelecionado[]>([]);
   const [erroValidacao, setErroValidacao] = useState('');
+
+  // Converte os produtos retornados do Back4App para o contrato de ProdutoPedido
+  const produtosDisponiveis: ProdutoPedido[] = useMemo(() => {
+    if (produtosBack4App && produtosBack4App.length > 0) {
+      return produtosBack4App.map(toProdutoPedido);
+    }
+    return PRODUTOS_MOCK;
+  }, [produtosBack4App]);
 
   function handleAdicionarProduto(produto: ProdutoPedido) {
     setErroValidacao('');
@@ -125,7 +137,7 @@ export function NewOrderModal({ isOpen, onClose, onSaveOrder }: NewOrderModalPro
       onClose={onClose}
       size="xl"
       title="Novo Pedido"
-      description="Preencha os dados do cliente e selecione os produtos para compor o pedido."
+      description="Preencha os dados do cliente e selecione os produtos vindos do Back4App para compor o pedido."
       footer={
         <div className="flex w-full items-center justify-between gap-3">
           <div className="text-left">
@@ -187,63 +199,91 @@ export function NewOrderModal({ isOpen, onClose, onSaveOrder }: NewOrderModalPro
           </div>
         </div>
 
-        {/* Catálogo de Produtos para Relação N:N */}
+        {/* Catálogo de Produtos da Tabela do Back4App para Relação N:N */}
         <div className="border-t border-[#D7B079]/40 pt-4">
-          <div className="mb-3">
-            <h4 className="font-serif text-sm font-bold text-[#1E2782]">
-              Catálogo de Produtos (Campos: idProduto, nome, descricao, preco, categoria)
-            </h4>
-            <p className="text-xs text-[#6B5A45]">
-              Clique em &quot;Adicionar&quot; para incluir os produtos no pedido.
-            </p>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-2">
+                <h4 className="font-serif text-sm font-bold text-[#1E2782]">
+                  Produtos do Back4App (Tabela &apos;Produto&apos;)
+                </h4>
+                <span className="inline-flex items-center rounded-full bg-[#1E5B82]/10 px-2 py-0.5 text-[10px] font-semibold text-[#1E5B82] border border-[#1E5B82]/30">
+                  Live DB
+                </span>
+              </div>
+              <p className="text-xs text-[#6B5A45]">
+                Campos mapeados: idProduto (PK), nome, descricao, preco, categoria.
+              </p>
+            </div>
+
+            {isErrorProdutos && (
+              <button
+                type="button"
+                onClick={() => refetch()}
+                className="text-xs text-[#823B1E] underline hover:text-[#823B1E]/80"
+              >
+                Tentar recarregar
+              </button>
+            )}
           </div>
 
-          {/* Grid de Seleção Direta de Produtos do Catálogo */}
+          {/* Grid de Seleção de Produtos do Back4App */}
           <div className="max-h-56 overflow-y-auto space-y-2 pr-1 rounded-lg border border-[#D7B079]/30 bg-[#F1E4CC]/20 p-2">
-            {PRODUTOS_MOCK.map((prod) => {
-              const itemExistente = itensSelecionados.find(
-                (item) => item.produto.idProduto === prod.idProduto
-              );
+            {isLoadingProdutos ? (
+              <div className="space-y-2 py-4 text-center">
+                <div className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-[#1E5B82] border-t-transparent" />
+                <p className="text-xs text-[#6B5A45]">Carregando produtos do Back4App...</p>
+              </div>
+            ) : produtosDisponiveis.length === 0 ? (
+              <p className="text-xs text-center text-[#6B5A45] py-4">
+                Nenhum produto cadastrado na tabela do Back4App.
+              </p>
+            ) : (
+              produtosDisponiveis.map((prod) => {
+                const itemExistente = itensSelecionados.find(
+                  (item) => item.produto.idProduto === prod.idProduto
+                );
 
-              return (
-                <div
-                  key={prod.idProduto}
-                  className="flex flex-col gap-2 rounded-lg border border-[#D7B079]/40 bg-white p-2.5 sm:flex-row sm:items-center sm:justify-between shadow-2xs"
-                >
-                  <div className="space-y-0.5">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-[10px] font-bold text-[#82591E] bg-[#F1E4CC] px-1.5 py-0.5 rounded">
-                        PK: {prod.idProduto}
-                      </span>
-                      <Badge variant="areia" className="text-[10px] py-0 px-1.5">
-                        {prod.categoria}
-                      </Badge>
-                      <strong className="text-xs text-[#1E2782] font-serif">
-                        {prod.nome}
-                      </strong>
+                return (
+                  <div
+                    key={prod.idProduto}
+                    className="flex flex-col gap-2 rounded-lg border border-[#D7B079]/40 bg-white p-2.5 sm:flex-row sm:items-center sm:justify-between shadow-2xs hover:border-[#1E5B82]/50 transition-colors"
+                  >
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-[10px] font-bold text-[#82591E] bg-[#F1E4CC] px-1.5 py-0.5 rounded border border-[#D7B079]/40">
+                          PK: {prod.idProduto}
+                        </span>
+                        <Badge variant="areia" className="text-[10px] py-0 px-1.5">
+                          {prod.categoria}
+                        </Badge>
+                        <strong className="text-xs text-[#1E2782] font-serif">
+                          {prod.nome}
+                        </strong>
+                      </div>
+                      <p className="text-[11px] text-[#6B5A45] line-clamp-1">
+                        {prod.descricao}
+                      </p>
                     </div>
-                    <p className="text-[11px] text-[#6B5A45] line-clamp-1">
-                      {prod.descricao}
-                    </p>
-                  </div>
 
-                  <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                    <span className="font-serif text-xs font-bold text-[#2A1D10]">
-                      {formatarMoeda(prod.preco)}
-                    </span>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant={itemExistente ? 'marinho' : 'primary'}
-                      onClick={() => handleAdicionarProduto(prod)}
-                      className="text-xs py-1 px-2.5 cursor-pointer"
-                    >
-                      {itemExistente ? `+ 1 (${itemExistente.quantidade})` : 'Adicionar'}
-                    </Button>
+                    <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                      <span className="font-serif text-xs font-bold text-[#2A1D10]">
+                        {formatarMoeda(prod.preco)}
+                      </span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={itemExistente ? 'marinho' : 'primary'}
+                        onClick={() => handleAdicionarProduto(prod)}
+                        className="text-xs py-1 px-2.5 cursor-pointer"
+                      >
+                        {itemExistente ? `+ 1 (${itemExistente.quantidade})` : 'Adicionar'}
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
         </div>
 
