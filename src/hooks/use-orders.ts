@@ -1,5 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ordersService, CreateOrderPayload } from '@/services/orders.service';
+import {
+  ordersService,
+  CreateOrderPayload,
+  UpdateOrderPayload,
+} from '@/services/orders.service';
 import { StatusPedido } from '@/types/order';
 
 export const ORDERS_QUERY_KEY = ['pedidos'] as const;
@@ -37,6 +41,34 @@ export function useUpdateOrderStatus() {
   return useMutation({
     mutationFn: ({ idPedido, status }: { idPedido: string; status: StatusPedido }) =>
       ordersService.updateOrderStatus(idPedido, status),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ORDERS_QUERY_KEY });
+    },
+  });
+}
+
+/**
+ * Hook customizado para edição completa dos dados e produtos do pedido no Back4App.
+ */
+export function useUpdateOrder() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: UpdateOrderPayload) => ordersService.updateOrder(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ORDERS_QUERY_KEY });
+    },
+  });
+}
+
+/**
+ * Hook customizado para exclusão física definitiva de um pedido no Back4App.
+ */
+export function useDeleteOrder() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (idPedido: string) => ordersService.deleteOrder(idPedido),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ORDERS_QUERY_KEY });
     },

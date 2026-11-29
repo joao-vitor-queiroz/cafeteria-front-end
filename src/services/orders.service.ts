@@ -8,6 +8,14 @@ export interface CreateOrderPayload {
   observacoesGerais?: string;
 }
 
+export interface UpdateOrderPayload {
+  idPedido: string;
+  clienteNome: string;
+  formaPagamento: FormaPagamento;
+  itens: ItemDoPedido[];
+  observacoesGerais?: string;
+}
+
 /**
  * Camada de serviço de Pedidos no cliente.
  * Consome o endpoint interno /api/pedidos do Next.js (BFF).
@@ -61,6 +69,35 @@ export const ordersService = {
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
       throw new Error(errorData.message || 'Falha ao atualizar o status do pedido.');
+    }
+  },
+
+  async updateOrder(payload: UpdateOrderPayload): Promise<void> {
+    const response = await fetch('/api/pedidos', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.message || 'Falha ao atualizar o pedido.');
+    }
+  },
+
+  async deleteOrder(idPedido: string): Promise<void> {
+    const response = await fetch(`/api/pedidos?id=${encodeURIComponent(idPedido)}`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.message || 'Falha ao excluir o pedido no Back4App.');
     }
   },
 };

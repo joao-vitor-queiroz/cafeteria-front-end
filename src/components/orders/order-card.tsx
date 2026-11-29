@@ -3,7 +3,6 @@ import { Pedido, StatusPedido } from '@/types/order';
 import {
   Card,
   CardHeader,
-  CardTitle,
   CardDescription,
   CardContent,
   CardFooter,
@@ -15,9 +14,11 @@ import { OrderProductItem } from './order-product-item';
 interface OrderCardProps {
   pedido: Pedido;
   onUpdateStatus?: (idPedido: string, novoStatus: StatusPedido) => void;
+  onEdit?: (pedido: Pedido) => void;
+  onDelete?: (pedido: Pedido) => void;
 }
 
-export function OrderCard({ pedido, onUpdateStatus }: OrderCardProps) {
+export function OrderCard({ pedido, onUpdateStatus, onEdit, onDelete }: OrderCardProps) {
   const dataFormatada = new Intl.DateTimeFormat('pt-BR', {
     dateStyle: 'short',
     timeStyle: 'short',
@@ -47,8 +48,31 @@ export function OrderCard({ pedido, onUpdateStatus }: OrderCardProps) {
             <OrderStatusBadge status={pedido.status} />
           </div>
 
-          <div className="text-right text-xs text-[#6B5A45]">
-            <span>{dataFormatada}</span>
+          <div className="flex items-center gap-2">
+            <span className="text-right text-xs text-[#6B5A45]">{dataFormatada}</span>
+
+            {/* Ações Rápidas de Editar e Excluir no Cabeçalho */}
+            {onEdit && (
+              <button
+                type="button"
+                onClick={() => onEdit(pedido)}
+                className="text-xs font-medium text-[#1E5B82] hover:underline cursor-pointer ml-1"
+                title="Editar dados e produtos deste pedido"
+              >
+                Editar
+              </button>
+            )}
+
+            {onDelete && (
+              <button
+                type="button"
+                onClick={() => onDelete(pedido)}
+                className="text-xs font-medium text-[#823B1E] hover:underline cursor-pointer ml-1"
+                title="Excluir este pedido definitivamente do Back4App"
+              >
+                Excluir
+              </button>
+            )}
           </div>
         </div>
 
@@ -57,7 +81,7 @@ export function OrderCard({ pedido, onUpdateStatus }: OrderCardProps) {
             Cliente: <strong className="text-[#2A1D10]">{pedido.clienteNome}</strong>
           </span>
           <span>
-            Pagamento: <strong className="text-[#82591E]">{formasPagamentoMap[pedido.formaPagamento]}</strong>
+            Pagamento: <strong className="text-[#82591E]">{formasPagamentoMap[pedido.formaPagamento] || pedido.formaPagamento}</strong>
           </span>
         </CardDescription>
       </CardHeader>
@@ -87,7 +111,7 @@ export function OrderCard({ pedido, onUpdateStatus }: OrderCardProps) {
         )}
       </CardContent>
 
-      {/* Rodapé com Total e Ações Rápidas */}
+      {/* Rodapé com Total e Ações Rápidas de Ciclo de Vida */}
       <CardFooter className="flex flex-wrap items-center justify-between gap-3 border-t border-[#D7B079]/30 pt-3">
         <div>
           <span className="block text-xs text-[#6B5A45]">Total do Pedido:</span>
@@ -96,7 +120,7 @@ export function OrderCard({ pedido, onUpdateStatus }: OrderCardProps) {
           </span>
         </div>
 
-        {/* Ações de Status (apenas local, sem backend) */}
+        {/* Ações de Status e Ciclo de Vida */}
         {onUpdateStatus && (
           <div className="flex flex-wrap items-center gap-2">
             {pedido.status === 'pendente' && (

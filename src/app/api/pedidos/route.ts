@@ -258,3 +258,106 @@ export async function PATCH(request: Request) {
     );
   }
 }
+
+/**
+ * PUT /api/pedidos
+ * Edita completamente os dados e itens de um pedido existente na classe 'Pedido' do Back4App.
+ */
+export async function PUT(request: Request) {
+  try {
+    const body = await request.json();
+    const { idPedido, clienteNome, formaPagamento, itens, observacoesGerais } = body;
+
+    if (!idPedido) {
+      return NextResponse.json(
+        { success: false, message: 'O id do pedido é obrigatório para atualização.' },
+        { status: 400 }
+      );
+    }
+
+    if (!clienteNome || typeof clienteNome !== 'string' || clienteNome.trim().length === 0) {
+      return NextResponse.json(
+        { success: false, message: 'O nome do cliente é obrigatório.' },
+        { status: 400 }
+      );
+    }
+
+    if (!Array.isArray(itens) || itens.length === 0) {
+      return NextResponse.json(
+        { success: false, message: 'O pedido deve conter pelo menos um produto.' },
+        { status: 400 }
+      );
+    }
+
+    const valorTotal = itens.reduce(
+      (acc: number, it: ItemDoPedido) => acc + (it.precoUnitario * it.quantidade),
+      0
+    );
+
+    const payload = {
+      clienteNome: clienteNome.trim(),
+      formaPagamento: formaPagamento || 'pix',
+      itens,
+      total: valorTotal,
+      observacoesGerais: typeof observacoesGerais === 'string' ? observacoesGerais.trim() : undefined,
+    };
+
+    await parseClient.update('Pedido', idPedido, payload);
+
+    return NextResponse.json({
+      success: true,
+      message: 'Pedido atualizado com sucesso no Back4App.',
+      data: {
+        idPedido,
+        clienteNome: payload.clienteNome,
+        formaPagamento: payload.formaPagamento,
+        itens,
+        valorTotal,
+        observacoesGerais: payload.observacoesGerais,
+      },
+    });
+  } catch (error) {
+    console.error('[API Pedidos PUT Error]:', error);
+    return NextResponse.json(
+      { success: false, message: 'Falha ao atualizar o pedido no Back4App.' },
+      { status: 500 }
+    );
+  }
+}
+
+/**
+ * DELETE /api/pedidos
+ * Exclui fisicamente um pedido da classe 'Pedido' do Back4App.
+ */
+export async function DELETE(request: Request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const idFromQuery = searchParams.get('id');
+
+    let idPedido = idFromQuery;
+    if (!idPedido) {
+      const body = await request.json().catch(() => ({}));
+      idPedido = body.idPedido;
+    }
+
+    if (!idPedido) {
+      return NextResponse.json(
+        { success: false, message: 'O id do pedido é obrigatório para exclusão.' },
+        { status: 400 }
+      );
+    }
+
+    await parseClient.delete('Pedido', idPedido);
+
+    return NextResponse.json({
+      success: true,
+      message: 'Pedido excluído com sucesso do Back4App.',
+    });
+  } catch (error) {
+    console.error('[API Pedidos DELETE Error]:', error);
+    return NextResponse.json(
+      { success: false, message: 'Falha ao excluir o pedido no Back4App.' },
+      { status: 500 }
+    );
+  }
+}

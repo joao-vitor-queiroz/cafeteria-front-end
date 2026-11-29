@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { StatusPedido } from '@/types/order';
+import { Pedido, StatusPedido } from '@/types/order';
 import { useOrders, useUpdateOrderStatus } from '@/hooks/use-orders';
 import { OrderCard } from './order-card';
 import { NewOrderModal } from './new-order-modal';
+import { EditOrderModal } from './edit-order-modal';
+import { DeleteOrderModal } from './delete-order-modal';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
@@ -12,6 +14,8 @@ export function OrdersView() {
   const { data: pedidos = [], isLoading, isError, refetch } = useOrders();
   const updateStatusMutation = useUpdateOrderStatus();
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingOrder, setEditingOrder] = useState<Pedido | null>(null);
+  const [deletingOrder, setDeletingOrder] = useState<Pedido | null>(null);
 
   // Métrica calculada do Total de Pedidos Reais do Back4App
   const metricas = useMemo(() => {
@@ -103,16 +107,32 @@ export function OrdersView() {
                 key={pedido.idPedido}
                 pedido={pedido}
                 onUpdateStatus={handleUpdateStatus}
+                onEdit={(p) => setEditingOrder(p)}
+                onDelete={(p) => setDeletingOrder(p)}
               />
             ))}
           </div>
         )}
       </div>
 
-      {/* ── Modal de Novo Pedido Conectado ao Back4App ── */}
+      {/* ── Modal de Criação de Novo Pedido Conectado ao Back4App ── */}
       <NewOrderModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
+      />
+
+      {/* ── Modal de Edição Completa do Pedido (N:N Produtos, Cliente, Pagamento) ── */}
+      <EditOrderModal
+        isOpen={!!editingOrder}
+        pedido={editingOrder}
+        onClose={() => setEditingOrder(null)}
+      />
+
+      {/* ── Modal de Exclusão Física do Pedido no Back4App ── */}
+      <DeleteOrderModal
+        isOpen={!!deletingOrder}
+        pedido={deletingOrder}
+        onClose={() => setDeletingOrder(null)}
       />
     </div>
   );
