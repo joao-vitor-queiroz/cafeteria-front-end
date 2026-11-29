@@ -3,6 +3,7 @@ import React, { ButtonHTMLAttributes, ReactNode } from 'react';
 export type ButtonVariant =
   | 'primary' // Petróleo (#1E5B82) - Principal ação
   | 'secondary' // Outline com borda e texto Petróleo (#1E5B82) - Cancelar / neutro
+  | 'outline' // Alias para secondary
   | 'destructive' // Terracota (#823B1E) - Excluir / Gastos / Perigo
   | 'marinho' // Marinho (#1E2782) - Cabeçalho / Totais / Destaque
   | 'ghost'; // Transparente com hover suave em Linho (#F1E4CC)
@@ -13,6 +14,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
   isLoading?: boolean;
+  fullWidth?: boolean;
   leftIcon?: ReactNode;
   rightIcon?: ReactNode;
 }
@@ -22,6 +24,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
  * - Primário: Petróleo (#1E5B82)
  * - Secundário / Cancelar: Borda Petróleo (#1E5B82) com fundo Papel (#FBF5EA)
  * - Destrutivo / Excluir: Terracota (#823B1E)
+ * - Marinho: Marinho (#1E2782)
  */
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   (
@@ -30,6 +33,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       variant = 'primary',
       size = 'md',
       isLoading = false,
+      fullWidth = false,
       disabled,
       leftIcon,
       rightIcon,
@@ -48,35 +52,30 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       lg: 'px-7 py-3 text-base gap-2.5 font-semibold',
     };
 
-    // Estilos mapeados diretamente para a paleta oficial
+    // Mapeamento das variantes na paleta oficial
     const variantStyles: Record<ButtonVariant, string> = {
-      // Petróleo (#1E5B82) - Botão primário
       primary:
         'bg-[#1E5B82] text-white hover:bg-[#184867] focus:ring-[#1E5B82] shadow-sm',
-
-      // Cancelar / Outline - Borda Petróleo (#1E5B82) sobre Papel (#FBF5EA)
       secondary:
         'border-2 border-[#1E5B82] bg-[#FBF5EA] text-[#1E5B82] hover:bg-[#F1E4CC] focus:ring-[#1E5B82]',
-
-      // Terracota (#823B1E) - Botão Excluir / Perigo
+      outline:
+        'border-2 border-[#1E5B82] bg-[#FBF5EA] text-[#1E5B82] hover:bg-[#F1E4CC] focus:ring-[#1E5B82]',
       destructive:
         'bg-[#823B1E] text-white hover:bg-[#6c3017] focus:ring-[#823B1E] shadow-sm',
-
-      // Marinho (#1E2782) - Destaque nobre
       marinho:
         'bg-[#1E2782] text-white hover:bg-[#171e65] focus:ring-[#1E2782] shadow-sm',
-
-      // Ghost - Discreto
       ghost:
         'text-[#2A1D10] hover:bg-[#F1E4CC] focus:ring-[#1E5B82]',
     };
+
+    const widthStyle = fullWidth ? 'w-full' : '';
 
     return (
       <button
         ref={ref}
         type={type}
         disabled={disabled || isLoading}
-        className={`${baseStyles} ${sizeStyles[size]} ${variantStyles[variant]} ${className}`}
+        className={`${baseStyles} ${sizeStyles[size]} ${variantStyles[variant]} ${widthStyle} ${className}`}
         {...props}
       >
         {isLoading ? (
