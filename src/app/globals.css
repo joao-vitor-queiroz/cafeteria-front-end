@@ -45,3 +45,17 @@ body {
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-fraunces), serif;
 }
+
+/* Animação de vapor da xícara no Hero Section */
+@keyframes vapor {
+  0%, 100% { transform: translateY(0); opacity: 1; }
+  50%       { transform: translateY(-8px); opacity: 0.6; }
+}
+
+.hero-steam {
+  animation: vapor 5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-steam { animation: none; }
+}

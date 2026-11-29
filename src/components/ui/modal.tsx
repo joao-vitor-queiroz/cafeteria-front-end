@@ -78,47 +78,49 @@ export function Modal({
         aria-hidden="true"
       />
 
-      {/* Caixa do Diálogo */}
+      {/* Caixa do Diálogo com scroll interno protegido e altura máxima segura */}
       <div
-        className={`relative w-full ${sizeStyles[size]} rounded-2xl border-2 border-[#D7B079] bg-[#FBF5EA] text-[#2A1D10] p-6 sm:p-8 shadow-2xl transition-all animate-in zoom-in-95 duration-200`}
+        className={`relative w-full ${sizeStyles[size]} max-h-[92vh] flex flex-col rounded-2xl border-2 border-[#D7B079] bg-[#FBF5EA] text-[#2A1D10] shadow-2xl transition-all animate-in zoom-in-95 duration-200 overflow-hidden`}
       >
         {/* Botão de Fechar no topo */}
         <button
           type="button"
           onClick={onClose}
           aria-label="Fechar modal"
-          className="absolute right-4 top-4 rounded-lg p-1.5 text-[#6B5A45] hover:bg-[#F1E4CC] hover:text-[#2A1D10] transition-colors focus:outline-none focus:ring-2 focus:ring-[#1E5B82]"
+          className="absolute right-4 top-4 z-10 rounded-lg p-1.5 text-[#6B5A45] hover:bg-[#F1E4CC] hover:text-[#2A1D10] transition-colors focus:outline-none focus:ring-2 focus:ring-[#1E5B82]"
         >
           <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
             <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
           </svg>
         </button>
 
-        {/* Cabeçalho */}
+        {/* Cabeçalho Fixo */}
         {(title || description) && (
-          <div className="mb-5 pr-8">
+          <div className="shrink-0 p-6 pb-4 sm:p-8 sm:pb-4 pr-12 border-b border-[#D7B079]/30">
             {title && (
               <h2
                 id={titleId}
-                className="font-serif text-2xl font-bold tracking-tight text-[#1E2782]"
+                className="font-serif text-xl sm:text-2xl font-bold tracking-tight text-[#1E2782]"
               >
                 {title}
               </h2>
             )}
             {description && (
-              <p id={descId} className="mt-1.5 text-sm text-[#6B5A45] leading-relaxed">
+              <p id={descId} className="mt-1 text-xs sm:text-sm text-[#6B5A45] leading-relaxed">
                 {description}
               </p>
             )}
           </div>
         )}
 
-        {/* Conteúdo */}
-        <div className="text-sm text-[#2A1D10] leading-relaxed">{children}</div>
+        {/* Conteúdo com Scroll Vertical Interno Fluido */}
+        <div className="flex-1 overflow-y-auto p-6 sm:p-8 text-sm text-[#2A1D10] leading-relaxed">
+          {children}
+        </div>
 
-        {/* Rodapé / Ações */}
+        {/* Rodapé / Ações Fixo na Base */}
         {footer && (
-          <div className="mt-6 flex flex-wrap items-center justify-end gap-3 border-t border-[#D7B079]/40 pt-4">
+          <div className="shrink-0 flex flex-wrap items-center justify-end gap-3 border-t border-[#D7B079]/40 bg-[#F1E4CC]/40 px-6 py-4 sm:px-8">
             {footer}
           </div>
         )}

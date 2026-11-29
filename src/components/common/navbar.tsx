@@ -56,14 +56,34 @@ export function Navbar({
   return (
     <header className="sticky top-0 z-50 w-full bg-[#1E2782] text-[#FBF5EA] shadow-md border-b border-[#1E2782]/40">
       <div className="mx-auto flex h-18 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        {/* Brand / Logo */}
+        {/* Brand / Logo — ícone de casa + nome da cafeteria + separador dourado */}
         <Link
           href="/"
-          className="flex items-center transition-opacity hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-[#D7B079] rounded-md px-1"
+          className="flex items-center gap-2 rounded-md px-1 transition-opacity hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-[#D7B079]"
+          aria-label="Ir para a página inicial da Cafeteria"
         >
-          <span className="font-serif text-2xl font-bold tracking-tight text-[#FBF5EA]">
+          {/* Ícone de casa (mesma casa do hero, colorida para o fundo marinho) */}
+          <svg
+            className="h-6 w-6 text-[#D7B079]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            <polyline points="9 22 9 12 15 12 15 22" />
+          </svg>
+
+          {/* Nome da cafeteria em Fraunces */}
+          <span className="font-serif text-xl font-bold uppercase tracking-wider text-[#FBF5EA] sm:text-2xl">
             {logoText}
           </span>
+
+          {/* Separador dourado decorativo */}
+          <span className="hidden text-[#D7B079] sm:inline" aria-hidden="true">|</span>
         </Link>
 
         {/* Navigation Links */}

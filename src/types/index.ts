@@ -43,3 +43,10 @@ export interface ApiError {
   statusCode?: number;
   code?: string;
 }
+
+export * from './auth';
+export * from './client';
+export * from './ingredient';
+export * from './loyalty';
+export * from './order';
+
