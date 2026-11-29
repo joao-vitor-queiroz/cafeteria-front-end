@@ -24,10 +24,13 @@ export interface NavbarProps {
 export function Navbar({
   logoText = 'Cafeteria',
   actions,
-  navLinks = [
+ navLinks = [
     { label: 'Início', href: '/' },
-    { label: 'Cardápio', href: '#cardapio' },
-    { label: 'Sobre', href: '#sobre' },
+    { label: 'Produtos', href: '/produtos' },
+    { label: 'Pedidos', href: '/pedidos' },
+    { label: 'Ingredientes', href: '/ingredientes' },
+    { label: 'Clientes', href: '/clientes' },
+    { label: 'Cartão Fidelidade', href: '/cartao-fidelidade' },
   ],
 }: NavbarProps) {
   // Controla o menu hambúrguer (telas menores que lg)
