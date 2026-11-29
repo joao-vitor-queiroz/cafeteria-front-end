@@ -6,6 +6,7 @@
 export const serverEnv = {
   BACK4APP_APP_ID: process.env.BACK4APP_APP_ID ?? '',
   BACK4APP_REST_API_KEY: process.env.BACK4APP_REST_API_KEY ?? '',
+  BACK4APP_MASTER_KEY: process.env.BACK4APP_MASTER_KEY ?? '',
   BACK4APP_API_URL:
     process.env.BACK4APP_API_URL ?? 'https://parseapi.back4app.com',
 };

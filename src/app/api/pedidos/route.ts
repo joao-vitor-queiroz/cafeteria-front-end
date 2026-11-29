@@ -206,8 +206,18 @@ export async function POST(request: Request) {
     );
   } catch (error) {
     console.error('[API Pedidos POST Error]:', error);
+    const msg = error instanceof Error ? error.message : '';
+    let userMessage = 'Falha ao registrar pedido no Back4App.';
+
+    if (msg.includes('Permission denied for action create')) {
+      userMessage =
+        'Permissão negada (CLP) no Back4App: A classe "Pedido" está bloqueando a ação create. No painel do Back4App, vá em Database > Pedido > Class Level Permissions (CLP) e habilite "Create" para Public (ou configure BACK4APP_MASTER_KEY no .env.local).';
+    } else if (msg) {
+      userMessage = `Erro do Back4App: ${msg}`;
+    }
+
     return NextResponse.json(
-      { success: false, message: 'Falha ao registrar pedido no Back4App.' },
+      { success: false, message: userMessage },
       { status: 500 }
     );
   }

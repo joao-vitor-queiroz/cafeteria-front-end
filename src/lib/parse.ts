@@ -36,11 +36,17 @@ class ParseClient {
       );
     }
 
-    return {
+    const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       'X-Parse-Application-Id': serverEnv.BACK4APP_APP_ID,
       'X-Parse-REST-API-Key': serverEnv.BACK4APP_REST_API_KEY,
     };
+
+    if (serverEnv.BACK4APP_MASTER_KEY) {
+      headers['X-Parse-Master-Key'] = serverEnv.BACK4APP_MASTER_KEY;
+    }
+
+    return headers;
   }
 
   private getUrl(endpoint: string): string {
