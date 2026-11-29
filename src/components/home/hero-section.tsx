@@ -23,12 +23,6 @@ export function HeroSection() {
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-8">
           {/* Coluna Esquerda: Conteúdo & Ação */}
           <div className="space-y-6 text-center lg:col-span-7 lg:text-left">
-            {/* Tag / Etiqueta Superior */}
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#D7B079] bg-[#F1E4CC]/90 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-[#82591E]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#1E5B82]" />
-              Torrefação Própria & Grãos Selecionados
-            </div>
-
             {/* Título Principal de Impacto */}
             <h1 className="font-serif text-4xl font-extrabold leading-[1.12] tracking-tight text-[#1E2782] sm:text-5xl lg:text-6xl">
               Peça seu café artesanal favorito agora!
@@ -40,7 +34,7 @@ export function HeroSection() {
               feitos para o seu momento. Comece escolhendo o que mais combina com você.
             </p>
 
-            {/* Barra de Ação Rápida no Estilo Pílula (Inspirada na Referência) */}
+            {/* Barra de Ação Rápida no Estilo Pílula */}
             <div className="pt-2">
               <form
                 onSubmit={handleSearchSubmit}
@@ -117,129 +111,75 @@ export function HeroSection() {
             </div>
           </div>
 
-          {/* Coluna Direita: Ilustração Isométrica Estilizada da Cafeteria */}
+          {/* Coluna Direita: Café Simples e Minimalista */}
           <div className="relative flex items-center justify-center lg:col-span-5">
             {/* Efeito de iluminação suave de fundo */}
-            <div className="absolute -inset-4 rounded-3xl bg-radial from-[#D7B079]/25 via-transparent to-transparent blur-2xl" />
+            <div className="absolute -inset-4 rounded-3xl bg-radial from-[#D7B079]/20 via-transparent to-transparent blur-2xl" />
 
-            {/* Ilustração Isométrica Vetorial com a Paleta Oficial */}
-            <div className="relative w-full max-w-md transform transition-transform hover:scale-[1.02]">
+            {/* Ilustração Vetorial Limpa de Café */}
+            <div className="relative flex w-full items-center justify-center p-4">
               <svg
-                viewBox="0 0 500 450"
-                className="w-full drop-shadow-xl"
+                viewBox="0 0 320 320"
+                className="w-full max-w-[280px] sm:max-w-[340px] drop-shadow-md transition-transform duration-300 hover:scale-105"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
               >
-                {/* Sombra da base no chão */}
-                <ellipse cx="250" cy="390" rx="190" ry="40" fill="#2A1D10" fillOpacity="0.08" />
+                {/* Sombra suave no chão */}
+                <ellipse cx="160" cy="270" rx="90" ry="16" fill="#2A1D10" fillOpacity="0.07" />
 
-                {/* Base / Calçada da Cafeteria */}
+                {/* Pires da xícara */}
+                <ellipse cx="160" cy="245" rx="85" ry="14" fill="#F1E4CC" stroke="#D7B079" strokeWidth="3" />
+                <ellipse cx="160" cy="243" rx="55" ry="9" fill="#FBF5EA" stroke="#D7B079" strokeWidth="2" />
+
+                {/* Asa da xícara */}
                 <path
-                  d="M100 340 L250 410 L400 340 L250 270 Z"
-                  fill="#F1E4CC"
-                  stroke="#D7B079"
+                  d="M210 160 C245 160, 245 215, 210 215"
+                  fill="none"
+                  stroke="#1E5B82"
+                  strokeWidth="10"
+                  strokeLinecap="round"
+                />
+
+                {/* Corpo da xícara */}
+                <path
+                  d="M105 140 C105 230, 215 230, 215 140 Z"
+                  fill="#1E5B82"
+                  stroke="#1E2782"
                   strokeWidth="3"
                 />
 
-                {/* Banquinho na calçada (como na referência) */}
-                <g id="banco-calcada">
-                  {/* Pés do banco */}
-                  <line x1="160" y1="345" x2="160" y2="365" stroke="#6B5A45" strokeWidth="3" />
-                  <line x1="195" y1="360" x2="195" y2="380" stroke="#6B5A45" strokeWidth="3" />
-                  <line x1="215" y1="350" x2="215" y2="370" stroke="#6B5A45" strokeWidth="3" />
-                  {/* Assento de ripas de madeira */}
-                  <polygon points="150,345 205,370 220,362 165,337" fill="#82591E" />
-                  {/* Encosto do banco */}
-                  <polygon points="150,332 205,357 205,362 150,337" fill="#D7B079" />
-                </g>
+                {/* Borda superior da xícara */}
+                <ellipse cx="160" cy="140" rx="55" ry="13" fill="#184867" stroke="#1E2782" strokeWidth="3" />
 
-                {/* Estrutura Principal da Cafeteria (Paredes) */}
-                {/* Parede Esquerda */}
+                {/* Café na xícara */}
+                <ellipse cx="160" cy="141" rx="47" ry="10" fill="#823B1E" />
+                <ellipse cx="160" cy="141" rx="38" ry="7.5" fill="#2A1D10" />
+
+                {/* Crema / Espuma suave */}
+                <ellipse cx="152" cy="140" rx="14" ry="3" fill="#D7B079" fillOpacity="0.75" />
+
+                {/* Linhas de vapor minimalistas */}
                 <path
-                  d="M170 170 L170 310 L260 355 L260 215 Z"
-                  fill="#FBF5EA"
-                  stroke="#D7B079"
-                  strokeWidth="2.5"
+                  d="M142 115 C137 95, 147 80, 142 60"
+                  stroke="#82591E"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  opacity="0.5"
                 />
-                {/* Parede Direita */}
                 <path
-                  d="M260 215 L260 355 L350 310 L350 170 Z"
-                  fill="#F1E4CC"
-                  stroke="#D7B079"
-                  strokeWidth="2.5"
+                  d="M160 110 C155 85, 165 70, 160 50"
+                  stroke="#82591E"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                  opacity="0.75"
                 />
-                {/* Teto Plano Isométrico */}
                 <path
-                  d="M170 170 L260 215 L350 170 L260 125 Z"
-                  fill="#FFFFFF"
-                  stroke="#D7B079"
-                  strokeWidth="2.5"
+                  d="M178 115 C173 95, 183 80, 178 60"
+                  stroke="#82591E"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  opacity="0.5"
                 />
-
-                {/* Janela em Arco Iluminada (Parede Esquerda) */}
-                <path
-                  d="M190 220 Q215 190 240 220 L240 280 L190 255 Z"
-                  fill="#1E5B82"
-                  stroke="#1E2782"
-                  strokeWidth="2.5"
-                />
-                {/* Divisória da Janela em Arco */}
-                <path d="M215 205 L215 268" stroke="#D7B079" strokeWidth="1.5" />
-                <path d="M190 238 L240 238" stroke="#D7B079" strokeWidth="1.5" />
-
-                {/* Porta de Entrada (Parede Direita) */}
-                <polygon points="280,245 330,220 330,300 280,325" fill="#1E2782" />
-                {/* Maçaneta dourada */}
-                <circle cx="290" cy="285" r="2.5" fill="#D7B079" />
-
-                {/* Toldo Listrado Curvo (Terracota & Linho) */}
-                <g id="toldo">
-                  {/* Faixas do toldo */}
-                  <path d="M260 200 L345 158 L355 170 L270 212 Z" fill="#823B1E" />
-                  <path d="M270 212 L355 170 L350 182 L265 224 Z" fill="#F1E4CC" />
-                  <path d="M265 224 L350 182 L345 194 L260 236 Z" fill="#823B1E" />
-                </g>
-
-                {/* Letreiro da Fachada no Toldo */}
-                <rect
-                  x="265"
-                  y="160"
-                  width="70"
-                  height="22"
-                  rx="4"
-                  transform="rotate(-15 265 160)"
-                  fill="#1E2782"
-                  stroke="#D7B079"
-                  strokeWidth="1.5"
-                />
-                <text
-                  x="272"
-                  y="175"
-                  transform="rotate(-15 272 175)"
-                  fill="#FBF5EA"
-                  fontFamily="Fraunces, serif"
-                  fontWeight="bold"
-                  fontSize="10"
-                  letterSpacing="0.5"
-                >
-                  CAFETERIA
-                </text>
-
-                {/* Moeda / Selo de Fidelidade Flutuante (como na referência) */}
-                <g id="moeda-fidelidade" className="animate-bounce" style={{ animationDuration: '3s' }}>
-                  <circle cx="380" cy="330" r="28" fill="#D7B079" stroke="#82591E" strokeWidth="2.5" />
-                  <circle cx="380" cy="330" r="23" fill="#F1E4CC" stroke="#D7B079" strokeWidth="1.5" />
-                  <text
-                    x="374"
-                    y="337"
-                    fill="#82591E"
-                    fontFamily="DM Sans, sans-serif"
-                    fontWeight="800"
-                    fontSize="18"
-                  >
-                    ★
-                  </text>
-                </g>
               </svg>
             </div>
           </div>
