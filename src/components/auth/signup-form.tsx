@@ -4,8 +4,7 @@ import { ChangeEvent, FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSignup } from '@/hooks/use-auth';
-import { Button } from '@/components/ui/button';
-import { ErrorMessage } from '@/components/ui/error-message';
+import { Button, Input, ErrorMessage } from '@/components/ui';
 
 interface SignupFormData {
   name: string;
@@ -51,118 +50,98 @@ export function SignupForm() {
   }
 
   return (
-    <form className="space-y-5" onSubmit={handleSubmit}>
-      <div>
-        <label htmlFor="name" className="mb-1.5 block text-sm font-semibold text-tinta">
-          Nome
-        </label>
-        <input
-          id="name"
-          name="name"
-          type="text"
-          autoComplete="name"
-          required
-          value={user.name}
-          onChange={handleChange}
-          className="w-full rounded-lg border-2 border-areia bg-papel px-4 py-3 text-sm text-tinta outline-none transition focus:border-petroleo focus:ring-2 focus:ring-petroleo/30"
-        />
-      </div>
+    <form className="space-y-4" onSubmit={handleSubmit}>
+      <Input
+        id="name"
+        name="name"
+        type="text"
+        label="Nome completo"
+        placeholder="Seu nome"
+        autoComplete="name"
+        required
+        value={user.name}
+        onChange={handleChange}
+      />
 
-      <div>
-        <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-tinta">
-          Email
-        </label>
-        <input
-          id="email"
-          name="email"
-          type="text"
-          inputMode="email"
-          autoComplete="email"
-          required
-          value={user.email}
-          onChange={handleChange}
-          className="w-full rounded-lg border-2 border-areia bg-papel px-4 py-3 text-sm text-tinta outline-none transition focus:border-petroleo focus:ring-2 focus:ring-petroleo/30"
-        />
-      </div>
+      <Input
+        id="email"
+        name="email"
+        type="email"
+        label="Email"
+        placeholder="seu@email.com"
+        autoComplete="email"
+        required
+        value={user.email}
+        onChange={handleChange}
+      />
 
-      <div>
-        <label htmlFor="password" className="mb-1.5 block text-sm font-semibold text-tinta">
-          Senha
-        </label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="new-password"
-          required
-          value={user.password}
-          onChange={handleChange}
-          className="w-full rounded-lg border-2 border-areia bg-papel px-4 py-3 text-sm text-tinta outline-none transition focus:border-petroleo focus:ring-2 focus:ring-petroleo/30"
-        />
-      </div>
+      <Input
+        id="password"
+        name="password"
+        type="password"
+        label="Senha"
+        placeholder="••••••••"
+        autoComplete="new-password"
+        required
+        value={user.password}
+        onChange={handleChange}
+      />
 
-      <div>
-        <label htmlFor="phone" className="mb-1.5 block text-sm font-semibold text-tinta">
-          Telefone
-        </label>
-        <input
-          id="phone"
-          name="phone"
-          type="tel"
-          autoComplete="tel"
-          required
-          value={user.phone}
-          onChange={handleChange}
-          className="w-full rounded-lg border-2 border-areia bg-papel px-4 py-3 text-sm text-tinta outline-none transition focus:border-petroleo focus:ring-2 focus:ring-petroleo/30"
-        />
-      </div>
+      <Input
+        id="phone"
+        name="phone"
+        type="tel"
+        label="Telefone"
+        placeholder="(00) 00000-0000"
+        autoComplete="tel"
+        required
+        value={user.phone}
+        onChange={handleChange}
+      />
 
-      <div>
-        <label htmlFor="birthDate" className="mb-1.5 block text-sm font-semibold text-tinta">
-          Data de nascimento
-        </label>
-        <input
-          id="birthDate"
-          name="birthDate"
-          type="date"
-          autoComplete="bday"
-          required
-          value={user.birthDate}
-          onChange={handleChange}
-          className="w-full rounded-lg border-2 border-areia bg-papel px-4 py-3 text-sm text-tinta outline-none transition focus:border-petroleo focus:ring-2 focus:ring-petroleo/30"
-        />
-      </div>
+      <Input
+        id="birthDate"
+        name="birthDate"
+        type="date"
+        label="Data de nascimento"
+        autoComplete="bday"
+        required
+        value={user.birthDate}
+        onChange={handleChange}
+      />
 
-      <div>
-        <label htmlFor="address" className="mb-1.5 block text-sm font-semibold text-tinta">
-          Endereço
-        </label>
-        <input
-          id="address"
-          name="address"
-          type="text"
-          autoComplete="street-address"
-          required
-          value={user.address}
-          onChange={handleChange}
-          className="w-full rounded-lg border-2 border-areia bg-papel px-4 py-3 text-sm text-tinta outline-none transition focus:border-petroleo focus:ring-2 focus:ring-petroleo/30"
-        />
-      </div>
+      <Input
+        id="address"
+        name="address"
+        type="text"
+        label="Endereço"
+        placeholder="Rua, número, bairro"
+        autoComplete="street-address"
+        required
+        value={user.address}
+        onChange={handleChange}
+      />
 
       {signup.error && <ErrorMessage message={signup.error.message} />}
       {createdWithoutSession && (
-        <p role="status" className="rounded-lg border border-petroleo/30 bg-papel p-3 text-sm text-petroleo">
-          Cadastro realizado. Entre com seu email e senha para continuar.
+        <p
+          role="status"
+          className="rounded-lg border border-[#1E5B82]/30 bg-[#FBF5EA] p-3 text-sm text-[#1E5B82]"
+        >
+          Cadastro realizado com sucesso. Entre com seu email e senha para continuar.
         </p>
       )}
 
-      <Button type="submit" className="w-full" isLoading={signup.isPending}>
+      <Button type="submit" fullWidth isLoading={signup.isPending}>
         Criar conta
       </Button>
 
-      <p className="text-center text-sm text-cinza-quente">
+      <p className="text-center text-sm text-[#6B5A45]">
         Já tem uma conta?{' '}
-        <Link href="/login" className="font-semibold text-petroleo hover:underline focus:outline-none focus:ring-2 focus:ring-petroleo">
+        <Link
+          href="/login"
+          className="font-semibold text-[#1E5B82] hover:underline focus:outline-none focus:ring-2 focus:ring-[#1E5B82]"
+        >
           Entrar
         </Link>
       </p>

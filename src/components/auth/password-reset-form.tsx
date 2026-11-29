@@ -3,8 +3,7 @@
 import { ChangeEvent, FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { usePasswordReset } from '@/hooks/use-auth';
-import { Button } from '@/components/ui/button';
-import { ErrorMessage } from '@/components/ui/error-message';
+import { Button, Input, ErrorMessage } from '@/components/ui';
 
 export function PasswordResetForm() {
   const passwordReset = usePasswordReset();
@@ -21,36 +20,38 @@ export function PasswordResetForm() {
 
   return (
     <form className="space-y-5" onSubmit={handleSubmit}>
-      <div>
-        <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-tinta">
-          Email
-        </label>
-        <input
-          id="email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          required
-          value={email}
-          onChange={handleChange}
-          className="w-full rounded-lg border-2 border-areia bg-papel px-4 py-3 text-sm text-tinta outline-none transition focus:border-petroleo focus:ring-2 focus:ring-petroleo/30"
-        />
-      </div>
+      <Input
+        id="email"
+        name="email"
+        type="email"
+        label="Email"
+        placeholder="seu@email.com"
+        autoComplete="email"
+        required
+        value={email}
+        onChange={handleChange}
+      />
 
       {passwordReset.error && <ErrorMessage message={passwordReset.error.message} />}
       {passwordReset.isSuccess && (
-        <p role="status" className="rounded-lg border border-petroleo/30 bg-papel p-3 text-sm leading-relaxed text-petroleo">
+        <p
+          role="status"
+          className="rounded-lg border border-[#1E5B82]/30 bg-[#FBF5EA] p-3 text-sm leading-relaxed text-[#1E5B82]"
+        >
           Se houver uma conta com esse email, enviaremos as instruções de recuperação.
         </p>
       )}
 
-      <Button type="submit" className="w-full" isLoading={passwordReset.isPending}>
+      <Button type="submit" fullWidth isLoading={passwordReset.isPending}>
         Enviar instruções
       </Button>
 
-      <p className="text-center text-sm text-cinza-quente">
+      <p className="text-center text-sm text-[#6B5A45]">
         Lembrou a senha?{' '}
-        <Link href="/login" className="font-semibold text-petroleo hover:underline focus:outline-none focus:ring-2 focus:ring-petroleo">
+        <Link
+          href="/login"
+          className="font-semibold text-[#1E5B82] hover:underline focus:outline-none focus:ring-2 focus:ring-[#1E5B82]"
+        >
           Voltar ao login
         </Link>
       </p>
