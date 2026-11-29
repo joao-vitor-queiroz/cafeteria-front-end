@@ -2,6 +2,8 @@
 
 import React, { useMemo, useState } from "react";
 import { Navbar } from "@/components/common/navbar";
+import { Footer } from "@/components/common/footer";
+import { NAV_LINKS } from "@/constants/nav-links";
 import useSWR from "swr";
 
 // ==========================================
@@ -14,6 +16,9 @@ interface Ingrediente {
   stockBaixo?: boolean;
 }
 
+type EnquadramentoImagem = "cover" | "contain";
+type PosicaoImagem = "center" | "top" | "bottom";
+
 interface Produto {
   id: number;
   nome: string;
@@ -21,9 +26,20 @@ interface Produto {
   descricao: string;
   preco: number;
   disponivel: boolean;
-  imagemUrl?: string;
+  imagemUrl: string;
+  enquadramentoImagem?: EnquadramentoImagem;
+  posicaoImagem?: PosicaoImagem;
   ingredientesIds: number[];
 }
+
+// ==========================================
+// FOTOS NA PASTA PUBLIC/ (NOMES EXATOS)
+// ==========================================
+const FOTOS_PADRAO_POR_CATEGORIA: Record<string, string> = {
+  Cafés: "/Cappuccino-caseiro.jpg",
+  Bolos: "/bolo-de-amendoim-receita.jpg",
+  Salgados: "/Empada-de-frango.jpg",
+};
 
 // ==========================================
 // DADOS INICIAIS (FALLBACK / MOCK LOCAL)
@@ -45,7 +61,9 @@ const PRODUTOS_INICIAIS: Produto[] = [
     descricao: "Expresso encorpado com leite vaporizado e toque de chocolate.",
     preco: 12.5,
     disponivel: true,
-    imagemUrl: "",
+    imagemUrl: "/Cappuccino-caseiro.jpg",
+    enquadramentoImagem: "cover",
+    posicaoImagem: "center",
     ingredientesIds: [1, 2, 5],
   },
   {
@@ -55,7 +73,9 @@ const PRODUTOS_INICIAIS: Produto[] = [
     descricao: "Massa fofa com farinha de trigo e lâminas de amêndoas tostadas.",
     preco: 16.0,
     disponivel: true,
-    imagemUrl: "",
+    imagemUrl: "/bolo-de-amendoim-receita.jpg",
+    enquadramentoImagem: "cover",
+    posicaoImagem: "center",
     ingredientesIds: [3, 4, 6],
   },
   {
@@ -65,7 +85,9 @@ const PRODUTOS_INICIAIS: Produto[] = [
     descricao: "Massa amanteigada assada com recheio cremoso e temperos da casa.",
     preco: 9.9,
     disponivel: false,
-    imagemUrl: "",
+    imagemUrl: "/Empada-de-frango.jpg",
+    enquadramentoImagem: "cover",
+    posicaoImagem: "center",
     ingredientesIds: [4, 6],
   },
 ];
@@ -79,7 +101,16 @@ const fetcherProdutos = async (): Promise<Produto[]> => {
   if (!API_URL) return PRODUTOS_INICIAIS;
   const res = await fetch(`${API_URL}/produtos`);
   if (!res.ok) throw new Error("Erro ao buscar produtos");
-  return res.json();
+  const lista: Produto[] = await res.json();
+  return lista.map((item) => ({
+    ...item,
+    imagemUrl:
+      item.imagemUrl ||
+      FOTOS_PADRAO_POR_CATEGORIA[item.categoria] ||
+      FOTOS_PADRAO_POR_CATEGORIA.Cafés,
+    enquadramentoImagem: item.enquadramentoImagem || "cover",
+    posicaoImagem: item.posicaoImagem || "center",
+  }));
 };
 
 const fetcherIngredientes = async (): Promise<Ingrediente[]> => {
@@ -90,6 +121,20 @@ const fetcherIngredientes = async (): Promise<Ingrediente[]> => {
 };
 
 const CATEGORIAS = ["Cafés", "Bolos", "Salgados"];
+
+function obterClassesImagem(
+  enquadramento: EnquadramentoImagem = "cover",
+  posicao: PosicaoImagem = "center"
+) {
+  const fitClass = enquadramento === "contain" ? "object-contain bg-[#EFE7D6]" : "object-cover";
+  const posClass =
+    posicao === "top"
+      ? "object-top"
+      : posicao === "bottom"
+      ? "object-bottom"
+      : "object-center";
+  return `${fitClass} ${posClass}`;
+}
 
 export default function ProdutosPage() {
   const {
@@ -124,6 +169,9 @@ export default function ProdutosPage() {
   const [descricao, setDescricao] = useState("");
   const [preco, setPreco] = useState("");
   const [imagemUrl, setImagemUrl] = useState("");
+  const [enquadramentoImagem, setEnquadramentoImagem] =
+    useState<EnquadramentoImagem>("cover");
+  const [posicaoImagem, setPosicaoImagem] = useState<PosicaoImagem>("center");
   const [disponivel, setDisponivel] = useState(true);
   const [ingredientesSelecionados, setIngredientesSelecionados] = useState<number[]>([]);
   const [erroForm, setErroForm] = useState("");
@@ -166,7 +214,9 @@ export default function ProdutosPage() {
     setCategoria("Cafés");
     setDescricao("");
     setPreco("");
-    setImagemUrl("");
+    setImagemUrl(FOTOS_PADRAO_POR_CATEGORIA["Cafés"]);
+    setEnquadramentoImagem("cover");
+    setPosicaoImagem("center");
     setDisponivel(true);
     setIngredientesSelecionados([]);
     setErroForm("");
@@ -179,7 +229,13 @@ export default function ProdutosPage() {
     setCategoria(produto.categoria);
     setDescricao(produto.descricao);
     setPreco(String(produto.preco));
-    setImagemUrl(produto.imagemUrl || "");
+    setImagemUrl(
+      produto.imagemUrl ||
+        FOTOS_PADRAO_POR_CATEGORIA[produto.categoria] ||
+        FOTOS_PADRAO_POR_CATEGORIA.Cafés
+    );
+    setEnquadramentoImagem(produto.enquadramentoImagem || "cover");
+    setPosicaoImagem(produto.posicaoImagem || "center");
     setDisponivel(produto.disponivel);
     setIngredientesSelecionados(produto.ingredientesIds);
     setErroForm("");
@@ -209,6 +265,11 @@ export default function ProdutosPage() {
       return;
     }
 
+    const imagemFinal =
+      imagemUrl.trim() ||
+      FOTOS_PADRAO_POR_CATEGORIA[categoria] ||
+      FOTOS_PADRAO_POR_CATEGORIA.Cafés;
+
     if (produtoEditando) {
       const atualizado: Produto = {
         ...produtoEditando,
@@ -216,7 +277,9 @@ export default function ProdutosPage() {
         categoria,
         descricao: descricao.trim(),
         preco: precoNumerico,
-        imagemUrl: imagemUrl.trim(),
+        imagemUrl: imagemFinal,
+        enquadramentoImagem,
+        posicaoImagem,
         disponivel,
         ingredientesIds: ingredientesSelecionados,
       };
@@ -240,7 +303,9 @@ export default function ProdutosPage() {
         categoria,
         descricao: descricao.trim(),
         preco: precoNumerico,
-        imagemUrl: imagemUrl.trim(),
+        imagemUrl: imagemFinal,
+        enquadramentoImagem,
+        posicaoImagem,
         disponivel,
         ingredientesIds: ingredientesSelecionados,
       };
@@ -282,40 +347,40 @@ export default function ProdutosPage() {
     valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
   return (
-    <div className="min-h-screen bg-[#FAF6EC] text-[#1A1A1A] font-sans">
-      <Navbar />
+    <div className="flex min-h-screen flex-col bg-[#FAF6EC] text-[#1A1A1A] font-sans">
+      <Navbar navLinks={NAV_LINKS} />
 
-      <main className="max-w-6xl mx-auto px-6 py-11">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
         {/* CABEÇALHO DA PÁGINA */}
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-4xl sm:text-5xl font-serif font-bold text-[#1E2E6E] tracking-tight">
+            <h1 className="font-serif text-4xl font-bold text-[#1E2782] sm:text-5xl">
               Produtos
             </h1>
-            <p className="text-base text-[#5C584F] mt-2.5 max-w-2xl leading-relaxed">
+            <p className="mt-2.5 mb-2 max-w-2xl text-base text-[#5C584F] leading-relaxed">
               Cardápio da cafeteria, composição de ingredientes e alérgenos de cada item.
             </p>
           </div>
 
           <button
             onClick={abrirModalNovo}
-            className="bg-[#1E2E6E] hover:bg-[#162254] text-[#F2C97D] text-sm font-semibold px-5 py-3 rounded-xl transition cursor-pointer self-start"
+            className="bg-[#1E2782] hover:bg-[#161E66] text-[#E5BC7B] text-sm font-semibold px-5 py-3 rounded-xl transition cursor-pointer self-start"
           >
             + Novo produto
           </button>
         </div>
 
         {/* CARDS DE RESUMO + CONTROLES */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8">
           <div className="flex gap-4">
-            <div className="bg-[#1E2E6E] text-[#F2C97D] rounded-xl px-6 py-4 min-w-[155px] shadow-sm">
-              <span className="block text-xs uppercase tracking-wider font-bold opacity-95">
+            <div className="bg-[#1E2782] rounded-xl px-6 py-4 min-w-[160px] shadow-sm">
+              <span className="block text-xs uppercase tracking-wider font-bold text-[#E5BC7B] opacity-95">
                 PRODUTOS
               </span>
-              <span className="text-3xl font-bold mt-1 block">{totalProdutos}</span>
+              <span className="text-3xl font-bold text-white mt-1 block">{totalProdutos}</span>
             </div>
 
-            <div className="bg-[#7A4222] text-white rounded-xl px-6 py-4 min-w-[155px] shadow-sm">
+            <div className="bg-[#7A4222] text-white rounded-xl px-6 py-4 min-w-[160px] shadow-sm">
               <span className="block text-xs uppercase tracking-wider font-bold opacity-90">
                 DISPONÍVEIS
               </span>
@@ -330,14 +395,14 @@ export default function ProdutosPage() {
               placeholder="Buscar produto..."
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
-              className="bg-white border border-[#B8AE99] rounded-lg px-3.5 py-2 text-sm text-[#3C3830] placeholder:text-[#7A7365] focus:outline-none focus:border-[#1E2E6E]"
+              className="bg-white border border-[#B8AE99] rounded-lg px-4 py-2 text-sm text-[#3C3830] placeholder:text-[#7A7365] focus:outline-none focus:border-[#1E2782]"
             />
 
             <select
               value={categoriaFiltro}
               onChange={(e) => setCategoriaFiltro(e.target.value)}
               aria-label="Filtrar por categoria"
-              className="bg-white border border-[#B8AE99] rounded-lg px-3.5 py-2 text-sm text-[#3C3830] focus:outline-none focus:border-[#1E2E6E]"
+              className="bg-white border border-[#B8AE99] rounded-lg px-4 py-2 text-sm text-[#3C3830] focus:outline-none focus:border-[#1E2782]"
             >
               <option value="Todas">Todas categorias</option>
               {CATEGORIAS.map((cat) => (
@@ -349,7 +414,7 @@ export default function ProdutosPage() {
 
             <button
               onClick={() => setApenasDisponiveis((prev) => !prev)}
-              className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-medium border transition cursor-pointer ${
+              className={`px-4 py-2 rounded-lg text-sm font-medium border transition cursor-pointer ${
                 apenasDisponiveis
                   ? "bg-[#7A4222] text-white border-[#7A4222]"
                   : "bg-transparent text-[#5C584F] border-[#B8AE99] hover:border-[#7A4222]"
@@ -361,9 +426,9 @@ export default function ProdutosPage() {
             <div className="inline-flex rounded-lg border border-[#B8AE99] overflow-hidden bg-white">
               <button
                 onClick={() => setModoVisualizacao("cards")}
-                className={`px-4 py-2 text-xs sm:text-sm font-medium transition cursor-pointer ${
+                className={`px-4 py-2 text-sm font-medium transition cursor-pointer ${
                   modoVisualizacao === "cards"
-                    ? "bg-[#1E2E6E] text-[#F2C97D]"
+                    ? "bg-[#1E2782] text-[#E5BC7B]"
                     : "text-[#5C584F] hover:bg-[#EFE7D6]"
                 }`}
               >
@@ -371,9 +436,9 @@ export default function ProdutosPage() {
               </button>
               <button
                 onClick={() => setModoVisualizacao("tabela")}
-                className={`px-4 py-2 text-xs sm:text-sm font-medium transition cursor-pointer ${
+                className={`px-4 py-2 text-sm font-medium transition cursor-pointer ${
                   modoVisualizacao === "tabela"
-                    ? "bg-[#1E2E6E] text-[#F2C97D]"
+                    ? "bg-[#1E2782] text-[#E5BC7B]"
                     : "text-[#5C584F] hover:bg-[#EFE7D6]"
                 }`}
               >
@@ -396,6 +461,10 @@ export default function ProdutosPage() {
               const { lista: listaIng, alergenos } = obterDetalhesIngredientes(
                 produto.ingredientesIds
               );
+              const classesImg = obterClassesImagem(
+                produto.enquadramentoImagem,
+                produto.posicaoImagem
+              );
 
               return (
                 <div
@@ -406,20 +475,18 @@ export default function ProdutosPage() {
                       : "bg-[#FAF6EC] border border-[#D4C7B0] hover:border-[#8E5B3E]"
                   }`}
                 >
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                    {produto.imagemUrl && (
-                      <img
-                        src={produto.imagemUrl}
-                        alt={produto.nome}
-                        className="w-20 h-20 object-cover rounded-lg border border-[#D8CBB8] shrink-0"
-                      />
-                    )}
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
+                    <img
+                      src={produto.imagemUrl}
+                      alt={produto.nome}
+                      className={`w-24 h-24 rounded-xl border border-[#D8CBB8] shrink-0 ${classesImg}`}
+                    />
 
                     <div className="space-y-2">
                       <div className="flex flex-wrap items-center gap-2.5">
                         <h2 className="text-xl font-bold text-[#1A1A1A]">{produto.nome}</h2>
 
-                        <span className="text-xs font-semibold px-3 py-0.5 rounded-full bg-[#1E2E6E] text-[#F2C97D]">
+                        <span className="text-xs font-semibold px-3 py-0.5 rounded-full bg-[#1E2782] text-[#E5BC7B]">
                           {produto.categoria}
                         </span>
 
@@ -482,13 +549,13 @@ export default function ProdutosPage() {
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => abrirModalEditar(produto)}
-                        className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#1E2E6E] text-[#1E2E6E] hover:bg-[#1E2E6E] hover:text-[#F2C97D] transition cursor-pointer"
+                        className="text-xs font-semibold px-3.5 py-1.5 rounded-lg border border-[#1E2782] text-[#1E2782] hover:bg-[#1E2782] hover:text-[#E5BC7B] transition cursor-pointer"
                       >
                         Editar
                       </button>
                       <button
                         onClick={() => setProdutoParaExcluir(produto)}
-                        className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#A63A2B] text-[#A63A2B] hover:bg-[#A63A2B] hover:text-white transition cursor-pointer"
+                        className="text-xs font-semibold px-3.5 py-1.5 rounded-lg border border-[#A63A2B] text-[#A63A2B] hover:bg-[#A63A2B] hover:text-white transition cursor-pointer"
                       >
                         Excluir
                       </button>
@@ -514,17 +581,20 @@ export default function ProdutosPage() {
               <tbody className="divide-y divide-[#E7DEC8] text-sm">
                 {produtosFiltrados.map((produto) => {
                   const { lista: listaIng } = obterDetalhesIngredientes(produto.ingredientesIds);
+                  const classesImg = obterClassesImagem(
+                    produto.enquadramentoImagem,
+                    produto.posicaoImagem
+                  );
+
                   return (
                     <tr key={produto.id} className="hover:bg-[#F3ECE0]/60">
                       <td className="py-4 px-5 font-semibold">
                         <div className="flex items-center gap-3">
-                          {produto.imagemUrl && (
-                            <img
-                              src={produto.imagemUrl}
-                              alt={produto.nome}
-                              className="w-10 h-10 object-cover rounded-md border border-[#D8CBB8]"
-                            />
-                          )}
+                          <img
+                            src={produto.imagemUrl}
+                            alt={produto.nome}
+                            className={`w-12 h-12 rounded-lg border border-[#D8CBB8] ${classesImg}`}
+                          />
                           <span>{produto.nome}</span>
                         </div>
                       </td>
@@ -558,7 +628,7 @@ export default function ProdutosPage() {
                       <td className="py-4 px-5 text-right space-x-2">
                         <button
                           onClick={() => abrirModalEditar(produto)}
-                          className="text-xs font-semibold px-3 py-1 rounded-lg border border-[#1E2E6E] text-[#1E2E6E] hover:bg-[#1E2E6E] hover:text-[#F2C97D] transition cursor-pointer"
+                          className="text-xs font-semibold px-3 py-1 rounded-lg border border-[#1E2782] text-[#1E2782] hover:bg-[#1E2782] hover:text-[#E5BC7B] transition cursor-pointer"
                         >
                           Editar
                         </button>
@@ -583,12 +653,12 @@ export default function ProdutosPage() {
       ========================================== */}
       {modalFormAberto && (
         <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
-          <div className="bg-[#FAF6EC] border border-[#8E5B3E]/50 rounded-2xl max-w-lg w-full p-5 max-h-[80vh] overflow-y-auto shadow-xl">
-            <h2 className="text-2xl font-serif font-bold text-[#1E2E6E] mb-1">
+          <div className="bg-[#FAF6EC] border border-[#8E5B3E]/50 rounded-2xl max-w-lg w-full p-5 max-h-[85vh] overflow-y-auto shadow-xl">
+            <h2 className="text-2xl font-serif font-bold text-[#1E2782] mb-1">
               {produtoEditando ? "Editar Produto" : "Novo Produto"}
             </h2>
             <p className="text-xs text-[#5C584F] mb-4">
-              Preencha os dados e selecione os ingredientes que compõem o item.
+              Preencha os dados, ajuste a imagem e selecione os ingredientes do item.
             </p>
 
             {erroForm && (
@@ -607,7 +677,7 @@ export default function ProdutosPage() {
                   value={nome}
                   onChange={(e) => setNome(e.target.value)}
                   placeholder="Ex.: Cappuccino Tradicional"
-                  className="w-full bg-white border border-[#C8BFA8] rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#1E2E6E]"
+                  className="w-full bg-white border border-[#C8BFA8] rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#1E2782]"
                 />
               </div>
 
@@ -619,7 +689,7 @@ export default function ProdutosPage() {
                   <select
                     value={categoria}
                     onChange={(e) => setCategoria(e.target.value)}
-                    className="w-full bg-white border border-[#C8BFA8] rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#1E2E6E]"
+                    className="w-full bg-white border border-[#C8BFA8] rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#1E2782]"
                   >
                     {CATEGORIAS.map((cat) => (
                       <option key={cat} value={cat}>
@@ -640,30 +710,72 @@ export default function ProdutosPage() {
                     value={preco}
                     onChange={(e) => setPreco(e.target.value)}
                     placeholder="14.50"
-                    className="w-full bg-white border border-[#C8BFA8] rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#1E2E6E]"
+                    className="w-full bg-white border border-[#C8BFA8] rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#1E2782]"
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-[#3C3830] mb-1">
-                  Link da imagem (URL)
-                </label>
-                <input
-                  type="url"
-                  value={imagemUrl}
-                  onChange={(e) => setImagemUrl(e.target.value)}
-                  placeholder="https://exemplo.com/imagem-produto.jpg"
-                  className="w-full bg-white border border-[#C8BFA8] rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#1E2E6E]"
-                />
+              {/* IMAGEM E AJUSTE */}
+              <div className="space-y-2.5 p-3 bg-white/70 border border-[#D8CBB8] rounded-xl">
+                <div>
+                  <label className="block text-xs font-semibold text-[#3C3830] mb-1">
+                    Caminho ou link da imagem
+                  </label>
+                  <input
+                    type="text"
+                    value={imagemUrl}
+                    onChange={(e) => setImagemUrl(e.target.value)}
+                    placeholder="/Cappuccino-caseiro.jpg ou https://..."
+                    className="w-full bg-white border border-[#C8BFA8] rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#1E2782]"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#3C3830] mb-1">
+                      Ajuste (enquadramento)
+                    </label>
+                    <select
+                      value={enquadramentoImagem}
+                      onChange={(e) =>
+                        setEnquadramentoImagem(e.target.value as EnquadramentoImagem)
+                      }
+                      className="w-full bg-white border border-[#C8BFA8] rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-[#1E2782]"
+                    >
+                      <option value="cover">Preencher card (cover)</option>
+                      <option value="contain">Mostrar foto inteira (contain)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-[#3C3830] mb-1">
+                      Posição do foco
+                    </label>
+                    <select
+                      value={posicaoImagem}
+                      onChange={(e) => setPosicaoImagem(e.target.value as PosicaoImagem)}
+                      className="w-full bg-white border border-[#C8BFA8] rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-[#1E2782]"
+                    >
+                      <option value="center">Centro</option>
+                      <option value="top">Topo</option>
+                      <option value="bottom">Base</option>
+                    </select>
+                  </div>
+                </div>
+
                 {imagemUrl.trim() && (
-                  <div className="mt-2 flex items-center gap-2">
+                  <div className="flex items-center gap-3 pt-1">
                     <img
-                      src={imagemUrl}
+                      src={imagemUrl.trim()}
                       alt="Prévia do produto"
-                      className="w-12 h-12 object-cover rounded-lg border border-[#C8BFA8]"
+                      className={`w-16 h-16 rounded-lg border border-[#C8BFA8] shrink-0 ${obterClassesImagem(
+                        enquadramentoImagem,
+                        posicaoImagem
+                      )}`}
                     />
-                    <span className="text-[11px] text-[#5C584F]">Prévia da imagem</span>
+                    <span className="text-[11px] text-[#5C584F]">
+                      Prévia com o ajuste atual
+                    </span>
                   </div>
                 )}
               </div>
@@ -677,7 +789,7 @@ export default function ProdutosPage() {
                   value={descricao}
                   onChange={(e) => setDescricao(e.target.value)}
                   placeholder="Descrição opcional do produto..."
-                  className="w-full bg-white border border-[#C8BFA8] rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#1E2E6E]"
+                  className="w-full bg-white border border-[#C8BFA8] rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#1E2782]"
                 />
               </div>
 
@@ -695,7 +807,7 @@ export default function ProdutosPage() {
                         key={ing.id}
                         className={`flex items-center justify-between gap-2 p-2 rounded-lg border text-xs cursor-pointer transition ${
                           marcado
-                            ? "bg-[#1E2E6E]/10 border-[#1E2E6E] text-[#1E2E6E] font-semibold"
+                            ? "bg-[#1E2782]/10 border-[#1E2782] text-[#1E2782] font-semibold"
                             : "border-transparent hover:bg-[#FAF6EC]"
                         }`}
                       >
@@ -704,7 +816,7 @@ export default function ProdutosPage() {
                             type="checkbox"
                             checked={marcado}
                             onChange={() => alternarIngrediente(ing.id)}
-                            className="accent-[#1E2E6E]"
+                            className="accent-[#1E2782]"
                           />
                           <span>{ing.nome}</span>
                         </div>
@@ -724,7 +836,7 @@ export default function ProdutosPage() {
                   type="checkbox"
                   checked={disponivel}
                   onChange={(e) => setDisponivel(e.target.checked)}
-                  className="accent-[#1E2E6E]"
+                  className="accent-[#1E2782]"
                 />
                 Produto disponível para venda no cardápio
               </label>
@@ -739,7 +851,7 @@ export default function ProdutosPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-lg text-xs font-medium bg-[#1E2E6E] text-[#F2C97D] hover:bg-[#162254] cursor-pointer"
+                  className="px-5 py-2 rounded-lg text-xs font-medium bg-[#1E2782] text-[#E5BC7B] hover:bg-[#161E66] cursor-pointer"
                 >
                   {produtoEditando ? "Salvar alterações" : "Cadastrar produto"}
                 </button>
@@ -780,6 +892,8 @@ export default function ProdutosPage() {
           </div>
         </div>
       )}
+
+      <Footer storeName="Cafeteria" />
     </div>
   );
 }
