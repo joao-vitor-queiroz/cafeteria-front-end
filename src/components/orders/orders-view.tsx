@@ -1,37 +1,28 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { Pedido, StatusPedido } from '@/types/order';
-import { PEDIDOS_INICIAIS_MOCK } from '@/mocks/orders-mock';
+import { StatusPedido } from '@/types/order';
+import { useOrders, useUpdateOrderStatus } from '@/hooks/use-orders';
 import { OrderCard } from './order-card';
 import { NewOrderModal } from './new-order-modal';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
 export function OrdersView() {
-  // Estado local dos pedidos (sem consumir back-end ainda)
-  const [pedidos, setPedidos] = useState<Pedido[]>(PEDIDOS_INICIAIS_MOCK);
+  const { data: pedidos = [], isLoading, isError, refetch } = useOrders();
+  const updateStatusMutation = useUpdateOrderStatus();
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // Métrica calculada do Total de Pedidos
+  // Métrica calculada do Total de Pedidos Reais do Back4App
   const metricas = useMemo(() => {
     const totalPedidos = pedidos.length;
     const pendentes = pedidos.filter((p) => p.status === 'pendente').length;
     return { totalPedidos, pendentes };
   }, [pedidos]);
 
-  // Atualização de status do pedido in-memory
+  // Atualização de status do pedido diretamente no Back4App
   function handleUpdateStatus(idPedido: string, novoStatus: StatusPedido) {
-    setPedidos((prev) =>
-      prev.map((pedido) =>
-        pedido.idPedido === idPedido ? { ...pedido, status: novoStatus } : pedido
-      )
-    );
-  }
-
-  // Adição de novo pedido in-memory
-  function handleSaveOrder(novoPedido: Pedido) {
-    setPedidos((prev) => [novoPedido, ...prev]);
+    updateStatusMutation.mutate({ idPedido, status: novoStatus });
   }
 
   return (
@@ -42,10 +33,10 @@ export function OrdersView() {
         <div className="rounded-2xl shadow-xs bg-[#1E2782] border-2 border-[#1E2782] text-[#FBF5EA] p-4 min-w-[220px]">
           <span className="block text-xs font-medium text-[#FBF5EA]/80">Total de Pedidos</span>
           <span className="font-serif text-3xl font-bold text-[#FBF5EA] mt-0.5 block">
-            {metricas.totalPedidos}
+            {isLoading ? '...' : metricas.totalPedidos}
           </span>
           <span className="block text-[11px] text-[#D7B079] mt-0.5 font-medium">
-            {metricas.pendentes} pendente(s)
+            {isLoading ? 'Carregando...' : `${metricas.pendentes} pendente(s)`}
           </span>
         </div>
 
@@ -68,16 +59,32 @@ export function OrdersView() {
           <h2 className="font-serif text-xl font-bold text-[#1E2782]">
             Pedidos em Andamento ({pedidos.length})
           </h2>
-          <Badge variant="petroleo">Produtos: Back4App Live</Badge>
+          <Badge variant="petroleo">Back4App Live</Badge>
         </div>
 
-        {pedidos.length === 0 ? (
-          <div className="rounded-2xl border-2 border-dashed border-[#D7B079] bg-[#FBF5EA] p-8 text-center">
+        {isLoading ? (
+          <div className="rounded-2xl border-2 border-[#D7B079] bg-[#FBF5EA] p-12 text-center">
+            <div className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-[#1E5B82] border-t-transparent" />
+            <p className="font-serif text-sm font-bold text-[#1E2782] mt-3">
+              Carregando pedidos do Back4App...
+            </p>
+          </div>
+        ) : isError ? (
+          <div className="rounded-2xl border-2 border-[#823B1E] bg-[#823B1E]/10 p-8 text-center space-y-3">
+            <p className="font-serif text-sm font-bold text-[#823B1E]">
+              Não foi possível carregar os pedidos do banco de dados.
+            </p>
+            <Button variant="secondary" size="sm" onClick={() => refetch()}>
+              Tentar Novamente
+            </Button>
+          </div>
+        ) : pedidos.length === 0 ? (
+          <div className="rounded-2xl border-2 border-dashed border-[#D7B079] bg-[#FBF5EA] p-12 text-center">
             <p className="font-serif text-base font-bold text-[#82591E]">
-              Nenhum pedido registrado
+              Nenhum pedido registrado no Back4App
             </p>
             <p className="text-xs text-[#6B5A45] mt-1">
-              Clique em &quot;+ Novo Pedido&quot; para registrar o primeiro pedido.
+              Clique em &quot;+ Novo Pedido&quot; para registrar o primeiro pedido no sistema.
             </p>
             <div className="mt-4">
               <Button
@@ -102,11 +109,10 @@ export function OrdersView() {
         )}
       </div>
 
-      {/* ── Modal de Novo Pedido ── */}
+      {/* ── Modal de Novo Pedido Conectado ao Back4App ── */}
       <NewOrderModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        onSaveOrder={handleSaveOrder}
       />
     </div>
   );

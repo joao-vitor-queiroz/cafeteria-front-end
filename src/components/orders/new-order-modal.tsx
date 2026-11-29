@@ -2,8 +2,8 @@
 
 import React, { useState, useMemo } from 'react';
 import { Pedido, ItemDoPedido, ProdutoPedido, FormaPagamento, toProdutoPedido } from '@/types/order';
-import { PRODUTOS_MOCK } from '@/mocks/orders-mock';
 import { useProducts } from '@/hooks/use-products';
+import { useCreateOrder } from '@/hooks/use-orders';
 import { Modal } from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,7 +12,7 @@ import { Badge } from '@/components/ui/badge';
 interface NewOrderModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSaveOrder: (novoPedido: Pedido) => void;
+  onSaveOrder?: (novoPedido: Pedido) => void;
 }
 
 interface ItemSelecionado {
@@ -25,18 +25,21 @@ export function NewOrderModal({ isOpen, onClose, onSaveOrder }: NewOrderModalPro
   // Consome os produtos diretamente do Back4App através da camada de serviço / BFF
   const { data: produtosBack4App, isLoading: isLoadingProdutos, isError: isErrorProdutos, refetch } = useProducts();
 
+  // Mutação para registrar o pedido no Back4App
+  const createOrderMutation = useCreateOrder();
+
   const [clienteNome, setClienteNome] = useState('');
   const [formaPagamento, setFormaPagamento] = useState<FormaPagamento>('pix');
   const [observacoesGerais, setObservacoesGerais] = useState('');
   const [itensSelecionados, setItensSelecionados] = useState<ItemSelecionado[]>([]);
   const [erroValidacao, setErroValidacao] = useState('');
 
-  // Converte os produtos retornados do Back4App para o contrato de ProdutoPedido
+  // Converte os produtos retornados do Back4App para o contrato de ProdutoPedido (sem mocks)
   const produtosDisponiveis: ProdutoPedido[] = useMemo(() => {
     if (produtosBack4App && produtosBack4App.length > 0) {
       return produtosBack4App.map(toProdutoPedido);
     }
-    return PRODUTOS_MOCK;
+    return [];
   }, [produtosBack4App]);
 
   function handleAdicionarProduto(produto: ProdutoPedido) {
@@ -103,21 +106,27 @@ export function NewOrderModal({ isOpen, onClose, onSaveOrder }: NewOrderModalPro
       observacoes: item.observacoes,
     }));
 
-    const novoPedido: Pedido = {
-      idPedido: idPedidoGerado,
-      numeroPedido: `#${numeroAleatorio}`,
-      clienteNome: clienteNome.trim(),
-      dataCriacao: agora.toISOString(),
-      status: 'pendente',
-      formaPagamento,
-      itens: itensMapeados,
-      valorTotal,
-      observacoesGerais: observacoesGerais.trim() || undefined,
-    };
-
-    onSaveOrder(novoPedido);
-    handleReset();
-    onClose();
+    // Envia para o Back4App através da API Route
+    createOrderMutation.mutate(
+      {
+        clienteNome: clienteNome.trim(),
+        formaPagamento,
+        itens: itensMapeados,
+        observacoesGerais: observacoesGerais.trim() || undefined,
+      },
+      {
+        onSuccess: (novoPedidoSalvo) => {
+          if (onSaveOrder) {
+            onSaveOrder(novoPedidoSalvo);
+          }
+          handleReset();
+          onClose();
+        },
+        onError: (error) => {
+          setErroValidacao(error instanceof Error ? error.message : 'Falha ao registrar pedido no Back4App.');
+        },
+      }
+    );
   }
 
   function handleReset() {
@@ -148,13 +157,19 @@ export function NewOrderModal({ isOpen, onClose, onSaveOrder }: NewOrderModalPro
           </div>
 
           <div className="flex items-center gap-2">
-            <Button type="button" variant="secondary" onClick={onClose}>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={onClose}
+              disabled={createOrderMutation.isPending}
+            >
               Cancelar
             </Button>
             <Button
               type="submit"
               form="form-novo-pedido"
               variant="primary"
+              isLoading={createOrderMutation.isPending}
             >
               Confirmar Pedido
             </Button>
@@ -180,6 +195,7 @@ export function NewOrderModal({ isOpen, onClose, onSaveOrder }: NewOrderModalPro
             value={clienteNome}
             onChange={(e) => setClienteNome(e.target.value)}
             required
+            disabled={createOrderMutation.isPending}
           />
 
           <div>
@@ -189,7 +205,8 @@ export function NewOrderModal({ isOpen, onClose, onSaveOrder }: NewOrderModalPro
             <select
               value={formaPagamento}
               onChange={(e) => setFormaPagamento(e.target.value as FormaPagamento)}
-              className="w-full rounded-lg border border-[#D7B079] bg-white px-3 py-2 text-sm text-[#2A1D10] focus:border-[#1E5B82] focus:outline-none focus:ring-2 focus:ring-[#1E5B82]/20"
+              disabled={createOrderMutation.isPending}
+              className="w-full rounded-lg border border-[#D7B079] bg-white px-3 py-2 text-sm text-[#2A1D10] focus:border-[#1E5B82] focus:outline-none focus:ring-2 focus:ring-[#1E5B82]/20 disabled:opacity-50"
             >
               <option value="pix">PIX</option>
               <option value="cartao_credito">Cartão de Crédito</option>
@@ -275,6 +292,7 @@ export function NewOrderModal({ isOpen, onClose, onSaveOrder }: NewOrderModalPro
                         size="sm"
                         variant={itemExistente ? 'marinho' : 'primary'}
                         onClick={() => handleAdicionarProduto(prod)}
+                        disabled={createOrderMutation.isPending}
                         className="text-xs py-1 px-2.5 cursor-pointer"
                       >
                         {itemExistente ? `+ 1 (${itemExistente.quantidade})` : 'Adicionar'}
@@ -324,8 +342,9 @@ export function NewOrderModal({ isOpen, onClose, onSaveOrder }: NewOrderModalPro
                   <div className="flex items-center gap-2 shrink-0">
                     <button
                       type="button"
+                      disabled={createOrderMutation.isPending}
                       onClick={() => handleAlterarQuantidade(item.produto.idProduto, -1)}
-                      className="h-6 w-6 rounded bg-[#F1E4CC] text-[#2A1D10] font-bold hover:bg-[#D7B079]/50 flex items-center justify-center cursor-pointer"
+                      className="h-6 w-6 rounded bg-[#F1E4CC] text-[#2A1D10] font-bold hover:bg-[#D7B079]/50 flex items-center justify-center cursor-pointer disabled:opacity-50"
                       title="Diminuir quantidade"
                     >
                       -
@@ -335,8 +354,9 @@ export function NewOrderModal({ isOpen, onClose, onSaveOrder }: NewOrderModalPro
                     </span>
                     <button
                       type="button"
+                      disabled={createOrderMutation.isPending}
                       onClick={() => handleAlterarQuantidade(item.produto.idProduto, 1)}
-                      className="h-6 w-6 rounded bg-[#F1E4CC] text-[#2A1D10] font-bold hover:bg-[#D7B079]/50 flex items-center justify-center cursor-pointer"
+                      className="h-6 w-6 rounded bg-[#F1E4CC] text-[#2A1D10] font-bold hover:bg-[#D7B079]/50 flex items-center justify-center cursor-pointer disabled:opacity-50"
                       title="Aumentar quantidade"
                     >
                       +
@@ -346,8 +366,9 @@ export function NewOrderModal({ isOpen, onClose, onSaveOrder }: NewOrderModalPro
                     </span>
                     <button
                       type="button"
+                      disabled={createOrderMutation.isPending}
                       onClick={() => handleRemoverItem(item.produto.idProduto)}
-                      className="text-[#823B1E] hover:underline text-[11px] ml-1 cursor-pointer"
+                      className="text-[#823B1E] hover:underline text-[11px] ml-1 cursor-pointer disabled:opacity-50"
                       title="Remover produto do pedido"
                     >
                       remover
@@ -368,8 +389,9 @@ export function NewOrderModal({ isOpen, onClose, onSaveOrder }: NewOrderModalPro
             rows={2}
             value={observacoesGerais}
             onChange={(e) => setObservacoesGerais(e.target.value)}
+            disabled={createOrderMutation.isPending}
             placeholder="Ex: Entregar na Mesa 2, embalar para presente, etc."
-            className="w-full rounded-lg border border-[#D7B079] bg-white px-3 py-2 text-xs text-[#2A1D10] focus:border-[#1E5B82] focus:outline-none focus:ring-2 focus:ring-[#1E5B82]/20"
+            className="w-full rounded-lg border border-[#D7B079] bg-white px-3 py-2 text-xs text-[#2A1D10] focus:border-[#1E5B82] focus:outline-none focus:ring-2 focus:ring-[#1E5B82]/20 disabled:opacity-50"
           />
         </div>
       </form>
