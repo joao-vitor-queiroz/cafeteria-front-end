@@ -16,6 +16,8 @@ export function LoyaltyCardItem({ card }: LoyaltyCardItemProps) {
   const reachedGoal = card.pontos >= POINTS_GOAL;
   const progress = Math.min((card.pontos / POINTS_GOAL) * 100, 100);
   const missing = POINTS_GOAL - card.pontos;
+  // Cartões sem cliente vinculado mostram um aviso em vez de ficar sem título
+  const nome = card.nomeCliente ?? 'Cliente não vinculado';
 
   return (
     <Card variant="marinho" className="flex flex-col justify-between gap-6 shadow-md">
@@ -24,9 +26,16 @@ export function LoyaltyCardItem({ card }: LoyaltyCardItemProps) {
           <p className="whitespace-nowrap text-xs uppercase tracking-widest text-[#D7B079]">
             Cartão Fidelidade
           </p>
-          <h3 className="mt-1 truncate font-serif text-xl font-bold text-white">
-            {card.nomeCliente}
+          <h3
+            className={`mt-1 truncate font-serif text-xl font-bold ${
+              card.nomeCliente ? 'text-white' : 'text-white/60 italic'
+            }`}
+          >
+            {nome}
           </h3>
+          {card.emailCliente && (
+            <p className="truncate text-xs text-white/70">{card.emailCliente}</p>
+          )}
         </div>
         {reachedGoal && (
           <Badge variant="areia" className="shrink-0 whitespace-nowrap">
@@ -45,7 +54,7 @@ export function LoyaltyCardItem({ card }: LoyaltyCardItemProps) {
           aria-valuenow={Math.min(card.pontos, POINTS_GOAL)}
           aria-valuemin={0}
           aria-valuemax={POINTS_GOAL}
-          aria-label={`Progresso de pontos de ${card.nomeCliente}`}
+          aria-label={`Progresso de pontos de ${nome}`}
         >
           <div className="h-full rounded-full bg-[#D7B079]" style={{ width: `${progress}%` }} />
         </div>
