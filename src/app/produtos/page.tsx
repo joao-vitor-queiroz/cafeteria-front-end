@@ -10,6 +10,7 @@ import useSWR from "swr";
 // TIPOS / CONTRATOS DE DADOS
 // ==========================================
 interface Ingrediente {
+  objectId?: string;
   id: number;
   nome: string;
   alergenos: string[];
@@ -20,6 +21,7 @@ type EnquadramentoImagem = "cover" | "contain";
 type PosicaoImagem = "center" | "top" | "bottom";
 
 interface Produto {
+  objectId?: string;
   id: number;
   nome: string;
   categoria: string;
@@ -93,31 +95,81 @@ const PRODUTOS_INICIAIS: Produto[] = [
 ];
 
 // ==========================================
-// CAMADA DE SERVIÇO (PRONTA PARA API REAL)
+// CAMADA DE SERVIÇO (BACK4APP)
 // ==========================================
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
+const BACK4APP_API_URL =
+  process.env.NEXT_PUBLIC_BACK4APP_API_URL ||
+  process.env.NEXT_PUBLIC_API_URL ||
+  "https://parseapi.back4app.com";
+
+const BACK4APP_APP_ID =
+  process.env.NEXT_PUBLIC_BACK4APP_APP_ID ||
+  "0BYkm0NKoKfbNjELnHGal9QLPT4mnvSIz3ouYp2F";
+
+const BACK4APP_REST_API_KEY =
+  process.env.NEXT_PUBLIC_BACK4APP_REST_API_KEY ||
+  "2TrKC1GdNEBxRrtA0jZCmxU5GYluFVHGTqEHnoAF";
+
+function getBack4AppClassUrl(className: "Produtos" | "Ingredientes") {
+  const base = BACK4APP_API_URL.replace(/\/+$/, "");
+  if (base.endsWith("/classes")) {
+    return `${base}/${className}`;
+  }
+  return `${base}/classes/${className}`;
+}
+
+function getBack4AppHeaders(includeJson = true): HeadersInit {
+  const headers: Record<string, string> = {
+    "X-Parse-Application-Id": BACK4APP_APP_ID,
+    "X-Parse-REST-API-Key": BACK4APP_REST_API_KEY,
+  };
+  if (includeJson) {
+    headers["Content-Type"] = "application/json";
+  }
+  return headers;
+}
 
 const fetcherProdutos = async (): Promise<Produto[]> => {
-  if (!API_URL) return PRODUTOS_INICIAIS;
-  const res = await fetch(`${API_URL}/produtos`);
+  const res = await fetch(getBack4AppClassUrl("Produtos"), {
+    headers: getBack4AppHeaders(false),
+    cache: "no-store",
+  });
   if (!res.ok) throw new Error("Erro ao buscar produtos");
-  const lista: Produto[] = await res.json();
-  return lista.map((item) => ({
+  const data = await res.json();
+  const lista: Produto[] = Array.isArray(data) ? data : data.results || [];
+  return lista.map((item, index) => ({
     ...item,
+    id: Number(item.id) || index + 1,
+    preco: Number(item.preco) || 0,
+    disponivel: Boolean(item.disponivel),
     imagemUrl:
       item.imagemUrl ||
       FOTOS_PADRAO_POR_CATEGORIA[item.categoria] ||
       FOTOS_PADRAO_POR_CATEGORIA.Cafés,
     enquadramentoImagem: item.enquadramentoImagem || "cover",
     posicaoImagem: item.posicaoImagem || "center",
+    ingredientesIds: Array.isArray(item.ingredientesIds)
+      ? item.ingredientesIds.map(Number)
+      : [],
   }));
 };
 
 const fetcherIngredientes = async (): Promise<Ingrediente[]> => {
-  if (!API_URL) return INGREDIENTES_MOCK;
-  const res = await fetch(`${API_URL}/ingredientes`);
-  if (!res.ok) throw new Error("Erro ao buscar ingredientes");
-  return res.json();
+  const res = await fetch(getBack4AppClassUrl("Ingredientes"), {
+    headers: getBack4AppHeaders(false),
+    cache: "no-store",
+  });
+  if (!res.ok) return INGREDIENTES_MOCK;
+  const data = await res.json();
+  const lista: Partial<Ingrediente>[] = Array.isArray(data) ? data : data.results || [];
+  if (lista.length === 0) return INGREDIENTES_MOCK;
+  return lista.map((item, index) => ({
+    ...item,
+    id: Number(item.id) || index + 1,
+    nome: item.nome || "",
+    alergenos: Array.isArray(item.alergenos) ? item.alergenos : [],
+    stockBaixo: Boolean(item.stockBaixo),
+  }));
 };
 
 const CATEGORIAS = ["Cafés", "Bolos", "Salgados"];
@@ -250,6 +302,7 @@ export default function ProdutosPage() {
 
   const salvarProduto = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErroForm("");
 
     const precoNumerico = parseFloat(preco.replace(",", "."));
     if (!nome.trim()) {
@@ -270,58 +323,50 @@ export default function ProdutosPage() {
       FOTOS_PADRAO_POR_CATEGORIA[categoria] ||
       FOTOS_PADRAO_POR_CATEGORIA.Cafés;
 
-    if (produtoEditando) {
-      const atualizado: Produto = {
-        ...produtoEditando,
-        nome: nome.trim(),
-        categoria,
-        descricao: descricao.trim(),
-        preco: precoNumerico,
-        imagemUrl: imagemFinal,
-        enquadramentoImagem,
-        posicaoImagem,
-        disponivel,
-        ingredientesIds: ingredientesSelecionados,
-      };
+    const payloadProduto = {
+      nome: nome.trim(),
+      categoria,
+      descricao: descricao.trim(),
+      preco: precoNumerico,
+      imagemUrl: imagemFinal,
+      enquadramentoImagem,
+      posicaoImagem,
+      disponivel,
+      ingredientesIds: ingredientesSelecionados,
+    };
 
-      if (API_URL) {
-        await fetch(`${API_URL}/produtos/${produtoEditando.id}`, {
+    try {
+      if (produtoEditando) {
+        const targetId = produtoEditando.objectId || produtoEditando.id;
+        const res = await fetch(`${getBack4AppClassUrl("Produtos")}/${targetId}`, {
           method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(atualizado),
+          headers: getBack4AppHeaders(true),
+          body: JSON.stringify(payloadProduto),
         });
-      }
+        if (!res.ok) {
+          throw new Error("Não foi possível atualizar o produto no Back4App.");
+        }
 
-      await mutateProdutos(
-        produtos.map((p) => (p.id === atualizado.id ? atualizado : p)),
-        false
-      );
-    } else {
-      const novoProduto: Produto = {
-        id: Date.now(),
-        nome: nome.trim(),
-        categoria,
-        descricao: descricao.trim(),
-        preco: precoNumerico,
-        imagemUrl: imagemFinal,
-        enquadramentoImagem,
-        posicaoImagem,
-        disponivel,
-        ingredientesIds: ingredientesSelecionados,
-      };
-
-      if (API_URL) {
-        await fetch(`${API_URL}/produtos`, {
+        await mutateProdutos(fetcherProdutos, { revalidate: true });
+      } else {
+        const res = await fetch(getBack4AppClassUrl("Produtos"), {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(novoProduto),
+          headers: getBack4AppHeaders(true),
+          body: JSON.stringify(payloadProduto),
         });
+        if (!res.ok) {
+          throw new Error("Não foi possível cadastrar o produto no Back4App.");
+        }
+
+        await mutateProdutos(fetcherProdutos, { revalidate: true });
       }
 
-      await mutateProdutos([novoProduto, ...produtos], false);
+      setModalFormAberto(false);
+    } catch (err) {
+      setErroForm(
+        err instanceof Error ? err.message : "Erro ao salvar produto no Back4App."
+      );
     }
-
-    setModalFormAberto(false);
   };
 
   // ==========================================
@@ -330,16 +375,21 @@ export default function ProdutosPage() {
   const confirmarExclusao = async () => {
     if (!produtoParaExcluir) return;
 
-    if (API_URL) {
-      await fetch(`${API_URL}/produtos/${produtoParaExcluir.id}`, {
-        method: "DELETE",
-      });
+    const targetId = produtoParaExcluir.objectId || produtoParaExcluir.id;
+    const res = await fetch(`${getBack4AppClassUrl("Produtos")}/${targetId}`, {
+      method: "DELETE",
+      headers: getBack4AppHeaders(false),
+    });
+
+    if (res.ok) {
+      await mutateProdutos(fetcherProdutos, { revalidate: true });
+    } else {
+      await mutateProdutos(
+        produtos.filter((p) => p.id !== produtoParaExcluir.id),
+        false
+      );
     }
 
-    await mutateProdutos(
-      produtos.filter((p) => p.id !== produtoParaExcluir.id),
-      false
-    );
     setProdutoParaExcluir(null);
   };
 
@@ -468,7 +518,7 @@ export default function ProdutosPage() {
 
               return (
                 <div
-                  key={produto.id}
+                  key={produto.objectId || produto.id}
                   className={`rounded-xl px-7 py-5 flex flex-col md:flex-row md:items-center justify-between gap-5 transition ${
                     !produto.disponivel
                       ? "bg-[#FAF6EC] border-2 border-[#7A4222]"
@@ -587,7 +637,7 @@ export default function ProdutosPage() {
                   );
 
                   return (
-                    <tr key={produto.id} className="hover:bg-[#F3ECE0]/60">
+                    <tr key={produto.objectId || produto.id} className="hover:bg-[#F3ECE0]/60">
                       <td className="py-4 px-5 font-semibold">
                         <div className="flex items-center gap-3">
                           <img
